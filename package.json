@@ -1,0 +1,16 @@
+{
+  "name": "pisoneto-inmohub-es",
+  "version": "1.0.0",
+  "description": "PisoNeto — Calculadoras gratuitas de inversión inmobiliaria, impuestos por CCAA, hipotecas y rentabilidad neta en España.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build:template": "node scripts/generate-template.mjs",
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/dev-server.mjs",
+    "test": "node --test tests/calculators.test.mjs tests/build.test.mjs tests/verify-xlsx.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

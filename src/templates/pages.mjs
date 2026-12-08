@@ -1,0 +1,781 @@
+import { SITE } from '../data/site.mjs';
+import { CCAA_TAXES, IRPF_MARGINAL_BRACKETS, IRPF_REDUCTIONS, MORTGAGE_PRESETS, PURCHASE_PRESETS, RENTAL_PRESETS, SORTED_CCAA_ENTRIES } from '../data/taxes.mjs';
+import { escapeHtml } from './layout.mjs';
+
+function renderPresets(presets) {
+  const buttons = Object.entries(presets)
+    .map(([key, item]) => `<button type="button" class="chip-btn" data-preset="${escapeHtml(key)}">${escapeHtml(item.label)}</button>`)
+    .join('');
+  return `<div class="preset-bar"><span class="preset-label">Ejemplos rápidos:</span>${buttons}</div>`;
+}
+
+function renderCcaaOptions(selectedKey = 'madrid') {
+  return SORTED_CCAA_ENTRIES
+    .map(([key, info]) => {
+      const sel = key === selectedKey ? ' selected' : '';
+      return `<option value="${escapeHtml(key)}"${sel}>${escapeHtml(info.name)} (ITP ${escapeHtml(info.itpDisplay)} · AJD ${info.ajdRate.toString().replace('.', ',')}%)</option>`;
+    })
+    .join('');
+}
+
+function renderFaqs(faqs) {
+  if (!faqs || faqs.length === 0) return '';
+  return `
+  <section class="content-card">
+    <h2>Preguntas frecuentes</h2>
+    <div class="faq-list">
+      ${faqs
+        .map(
+          (f) => `
+      <details class="faq-item">
+        <summary>${escapeHtml(f.q)}</summary>
+        <p>${escapeHtml(f.a)}</p>
+      </details>`
+        )
+        .join('')}
+    </div>
+  </section>`;
+}
+
+function renderSeoSections(sections) {
+  if (!sections || sections.length === 0) return '';
+  return `
+  <section class="content-card prose-grid">
+    ${sections
+      .map(
+        (sec) => `
+    <article>
+      <h2>${escapeHtml(sec.heading)}</h2>
+      <p>${escapeHtml(sec.body)}</p>
+    </article>`
+      )
+      .join('')}
+  </section>`;
+}
+
+function renderBreadcrumbs(page) {
+  if (page.path === '/') return '';
+  return `
+  <nav class="breadcrumbs" aria-label="Migas de pan">
+    <a href="/">Inicio</a>
+    <span aria-hidden="true">/</span>
+    <span>${escapeHtml(page.h1)}</span>
+  </nav>`;
+}
+
+function renderPageHeader(page, badgeText) {
+  return `
+  ${renderBreadcrumbs(page)}
+  <section class="page-hero">
+    ${badgeText ? `<span class="hero-badge">${escapeHtml(badgeText)}</span>` : ''}
+    <h1>${escapeHtml(page.h1)}</h1>
+    <p class="hero-lead">${escapeHtml(page.lead)}</p>
+  </section>`;
+}
+
+function renderPurchaseCalculator(page) {
+  const defaultCcaa = page.defaultCcaa || 'madrid';
+  const region = CCAA_TAXES[defaultCcaa] || CCAA_TAXES.madrid;
+
+  const ccaaTableRows = SORTED_CCAA_ENTRIES
+    .map(
+      ([key, info]) => `
+      <tr>
+        <td><a href="/comunidades/${escapeHtml(key)}/">${escapeHtml(info.name)}</a></td>
+        <td class="tabular">${escapeHtml(info.itpDisplay)}</td>
+        <td class="tabular">${info.itpReducedRate.toString().replace('.', ',')}%</td>
+        <td class="tabular">${escapeHtml(info.newBuildTaxName)} ${info.newBuildTaxRate}%</td>
+        <td class="tabular">${info.ajdRate.toString().replace('.', ',')}%</td>
+      </tr>`
+    )
+    .join('');
+
+  return `
+  ${renderPageHeader(page, `Impuestos 2026 · ${region.name}`)}
+  ${renderPresets(PURCHASE_PRESETS)}
+  <section class="calc-shell">
+    <form id="calc-form" class="calc-card form-card" novalidate>
+      <div class="card-head">
+        <h2>Datos de la compraventa</h2>
+        <button type="button" class="btn-ghost" id="reset-btn">Restablecer</button>
+      </div>
+      <div class="field-grid">
+        <div class="field full">
+          <label for="ccaa">Comunidad o Ciudad Autónoma</label>
+          <select id="ccaa" name="ccaa">${renderCcaaOptions(defaultCcaa)}</select>
+        </div>
+        <div class="field">
+          <label for="propertyType">Tipo de vivienda</label>
+          <select id="propertyType" name="propertyType">
+            <option value="segunda-mano" selected>Segunda mano (ITP)</option>
+            <option value="obra-nueva">Obra nueva (IVA/IGIC/IPSI + AJD)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="buyerProfile">Perfil del comprador</label>
+          <select id="buyerProfile" name="buyerProfile">
+            <option value="general" selected>Tipo general estándar</option>
+            <option value="reducido">Tipo reducido (joven / habitual / bonificado)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="price">Precio de compraventa</label>
+          <div class="input-affix"><input type="number" id="price" min="0" step="1000" value="220000"><span class="affix">€</span></div>
+        </div>
+        <div class="field">
+          <label for="cadastralRefValue">Valor de referencia Catastro (opcional)</label>
+          <div class="input-affix"><input type="number" id="cadastralRefValue" min="0" step="1000" value="0"><span class="affix">€</span></div>
+        </div>
+        <div class="field">
+          <label for="customTaxRate">Tipo ITP/IVA manual (% — 0 = automático)</label>
+          <div class="input-affix"><input type="number" id="customTaxRate" min="0" max="25" step="0.25" value="0"><span class="affix">%</span></div>
+        </div>
+        <div class="field">
+          <label for="agencyFeePct">Comisión agencia comprador (sin IVA)</label>
+          <div class="input-affix"><input type="number" id="agencyFeePct" min="0" max="10" step="0.5" value="0"><span class="affix">%</span></div>
+        </div>
+        <div class="field">
+          <label for="renovationBudget">Presupuesto de reforma / puesta a punto</label>
+          <div class="input-affix"><input type="number" id="renovationBudget" min="0" step="500" value="0"><span class="affix">€</span></div>
+        </div>
+        <div class="field">
+          <label for="mortgageLtvPct">% Financiación hipoteca (LTV)</label>
+          <div class="input-affix"><input type="number" id="mortgageLtvPct" min="0" max="100" step="5" value="80"><span class="affix">%</span></div>
+        </div>
+        <div class="field full check-field">
+          <label class="checkbox-label">
+            <input type="checkbox" id="hasMortgage" checked>
+            <span>Compra con hipoteca (añade tasación; notaría/registro/AJD del préstamo van al banco según Ley 5/2019)</span>
+          </label>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" id="copy-link-btn">Copiar enlace con mis datos</button>
+        <a href="/rentabilidad-alquiler/" class="btn-primary" id="transfer-rental-btn">Pasar a Rentabilidad →</a>
+      </div>
+    </form>
+
+    <div class="calc-card results-card" aria-live="polite">
+      <div class="card-head">
+        <h2>Desglose de gastos e inversión</h2>
+        <span class="pill" id="res-ccaa-badge">${escapeHtml(region.name)}</span>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-box is-primary">
+          <span class="kpi-label">Gastos de compra totales</span>
+          <strong class="kpi-val tabular" id="kpi-total-expenses">0 €</strong>
+          <span class="kpi-sub tabular" id="kpi-expense-pct">0,0% sobre precio</span>
+        </div>
+        <div class="kpi-box is-accent">
+          <span class="kpi-label">Ahorro total necesario (cash)</span>
+          <strong class="kpi-val tabular" id="kpi-cash-required">0 €</strong>
+          <span class="kpi-sub" id="kpi-cash-sub">Entrada + gastos + reforma</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Coste total adquisición</span>
+          <strong class="kpi-val tabular" id="kpi-total-cost">0 €</strong>
+          <span class="kpi-sub">Precio + gastos + reforma</span>
+        </div>
+      </div>
+
+      <div class="stacked-bar-wrap">
+        <div class="stacked-bar" id="purchase-bar"></div>
+        <div class="bar-legend">
+          <span><i class="dot c-price"></i>Entrada / Precio</span>
+          <span><i class="dot c-tax"></i>Impuestos</span>
+          <span><i class="dot c-fees"></i>Notaría y Registro</span>
+          <span><i class="dot c-reno"></i>Reforma / Agencia</span>
+        </div>
+      </div>
+
+      <div class="breakdown-table" id="purchase-breakdown"></div>
+      <p class="region-note" id="res-region-note"></p>
+    </div>
+  </section>
+
+  <section class="content-card">
+    <h2>Tabla resumen de ITP, IVA/IGIC/IPSI y AJD en España (17 CCAA + Ceuta y Melilla)</h2>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Comunidad / Ciudad Autónoma</th>
+            <th>ITP General (2ª mano)</th>
+            <th>ITP Reducido ref.</th>
+            <th>Obra Nueva</th>
+            <th>AJD</th>
+          </tr>
+        </thead>
+        <tbody>${ccaaTableRows}</tbody>
+      </table>
+    </div>
+  </section>
+
+  ${renderSeoSections(page.seoSections)}
+  ${renderFaqs(page.faqs)}`;
+}
+
+function renderRentalCalculator(page) {
+  const irpfOpts = IRPF_MARGINAL_BRACKETS.map(
+    (b) => `<option value="${b.value}"${b.value === 30 ? ' selected' : ''}>${escapeHtml(b.label)}</option>`
+  ).join('');
+  const redOpts = IRPF_REDUCTIONS.map(
+    (r) => `<option value="${r.value}"${r.value === 50 ? ' selected' : ''}>${escapeHtml(r.label)}</option>`
+  ).join('');
+
+  return `
+  ${renderPageHeader(page, 'Rentabilidad Neta + IRPF España')}
+  ${renderPresets(RENTAL_PRESETS)}
+  <section class="calc-shell">
+    <form id="calc-form" class="calc-card form-card" novalidate>
+      <div class="card-head">
+        <h2>Inversión, ingresos y gastos</h2>
+        <button type="button" class="btn-ghost" id="reset-btn">Restablecer</button>
+      </div>
+      <div class="field-grid">
+        <div class="field full">
+          <label for="mode">Modalidad de alquiler</label>
+          <select id="mode" name="mode">
+            <option value="tradicional" selected>Alquiler tradicional (vivienda completa)</option>
+            <option value="habitaciones">Alquiler por habitaciones</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="purchasePrice">Precio de compra</label>
+          <div class="input-affix"><input type="number" id="purchasePrice" min="0" step="1000" value="165000"><span class="affix">€</span></div>
+        </div>
+        <div class="field">
+          <label for="purchaseCosts">Gastos e impuestos de compra</label>
+          <div class="input-affix"><input type="number" id="purchaseCosts" min="0" step="500" value="18500"><span class="affix">€</span></div>
+        </div>
+        <div class="field">
+          <label for="renovationCost">Reforma y amueblamiento</label>
+          <div class="input-affix"><input type="number" id="renovationCost" min="0" step="500" value="6000"><span class="affix">€</span></div>
+        </div>
+        <div class="field">
+          <label for="occupancyMonths">Meses ocupados al año</label>
+          <div class="input-affix"><input type="number" id="occupancyMonths" min="1" max="12" step="0.5" value="11.5"><span class="affix">meses</span></div>
+        </div>
+
+        <div class="field full" data-mode-only="tradicional">
+          <label for="monthlyRent">Renta mensual del piso completo</label>
+          <div class="input-affix"><input type="number" id="monthlyRent" min="0" step="25" value="900"><span class="affix">€/mes</span></div>
+        </div>
+
+        <div class="field" data-mode-only="habitaciones" hidden>
+          <label for="rooms">Número de habitaciones</label>
+          <div class="input-affix"><input type="number" id="rooms" min="1" max="12" step="1" value="4"><span class="affix">hab.</span></div>
+        </div>
+        <div class="field" data-mode-only="habitaciones" hidden>
+          <label for="rentPerRoom">Renta media por habitación</label>
+          <div class="input-affix"><input type="number" id="rentPerRoom" min="0" step="10" value="390"><span class="affix">€/mes</span></div>
+        </div>
+
+        <div class="field">
+          <label for="communityMonthly">Comunidad de propietarios</label>
+          <div class="input-affix"><input type="number" id="communityMonthly" min="0" step="5" value="55"><span class="affix">€/mes</span></div>
+        </div>
+        <div class="field">
+          <label for="ibiAnnual">IBI + basuras anuales</label>
+          <div class="input-affix"><input type="number" id="ibiAnnual" min="0" step="20" value="420"><span class="affix">€/año</span></div>
+        </div>
+        <div class="field">
+          <label for="homeInsuranceAnnual">Seguro de hogar anual</label>
+          <div class="input-affix"><input type="number" id="homeInsuranceAnnual" min="0" step="20" value="240"><span class="affix">€/año</span></div>
+        </div>
+        <div class="field">
+          <label for="utilitiesMonthly">Suministros a tu cargo (luz/agua/wifi)</label>
+          <div class="input-affix"><input type="number" id="utilitiesMonthly" min="0" step="10" value="0"><span class="affix">€/mes</span></div>
+        </div>
+        <div class="field">
+          <label for="defaultInsurancePct">Seguro impago (% s/ renta)</label>
+          <div class="input-affix"><input type="number" id="defaultInsurancePct" min="0" max="15" step="0.5" value="4"><span class="affix">%</span></div>
+        </div>
+        <div class="field">
+          <label for="maintenancePct">Provisión mantenimiento (% s/ renta)</label>
+          <div class="input-affix"><input type="number" id="maintenancePct" min="0" max="20" step="0.5" value="5"><span class="affix">%</span></div>
+        </div>
+        <div class="field">
+          <label for="otherAnnual">Otros gastos anuales deducibles</label>
+          <div class="input-affix"><input type="number" id="otherAnnual" min="0" step="25" value="150"><span class="affix">€/año</span></div>
+        </div>
+        <div class="field">
+          <label for="buildingValueRatio">% Valor construcción (amort. 3%)</label>
+          <div class="input-affix"><input type="number" id="buildingValueRatio" min="0" max="100" step="5" value="70"><span class="affix">%</span></div>
+        </div>
+
+        <div class="field full check-field">
+          <label class="checkbox-label">
+            <input type="checkbox" id="hasMortgage" checked>
+            <span>Incluir financiación hipotecaria en cashflow, ROCE e intereses deducibles</span>
+          </label>
+        </div>
+
+        <div class="field" data-mortgage-field>
+          <label for="mortgageAmount">Importe de la hipoteca</label>
+          <div class="input-affix"><input type="number" id="mortgageAmount" min="0" step="1000" value="132000"><span class="affix">€</span></div>
+        </div>
+        <div class="field" data-mortgage-field>
+          <label for="mortgageTin">Tipo de interés (TIN)</label>
+          <div class="input-affix"><input type="number" id="mortgageTin" min="0" max="15" step="0.05" value="2.85"><span class="affix">%</span></div>
+        </div>
+        <div class="field" data-mortgage-field>
+          <label for="mortgageYears">Plazo hipoteca</label>
+          <div class="input-affix"><input type="number" id="mortgageYears" min="1" max="40" step="1" value="25"><span class="affix">años</span></div>
+        </div>
+
+        <div class="field">
+          <label for="irpfMarginalRate">Tu tipo marginal IRPF</label>
+          <select id="irpfMarginalRate" name="irpfMarginalRate">${irpfOpts}</select>
+        </div>
+        <div class="field full">
+          <label for="irpfReductionPct">Reducción IRPF aplicable (art. 23.2 LIRPF)</label>
+          <select id="irpfReductionPct" name="irpfReductionPct">${redOpts}</select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" id="copy-link-btn">Copiar enlace con mis datos</button>
+      </div>
+    </form>
+
+    <div class="calc-card results-card" aria-live="polite">
+      <div class="card-head">
+        <h2>Rentabilidad y flujo de caja</h2>
+        <span class="pill" id="res-rental-verdict">Analizando</span>
+      </div>
+      <div class="kpi-grid four-cols">
+        <div class="kpi-box">
+          <span class="kpi-label">Rentabilidad Bruta</span>
+          <strong class="kpi-val tabular" id="kpi-gross-yield">0,0%</strong>
+          <span class="kpi-sub tabular" id="kpi-gross-rent">0 €/año</span>
+        </div>
+        <div class="kpi-box is-primary">
+          <span class="kpi-label">Rentabilidad Neta (sin IRPF)</span>
+          <strong class="kpi-val tabular" id="kpi-net-pre">0,0%</strong>
+          <span class="kpi-sub tabular" id="kpi-noi">NOI: 0 €/año</span>
+        </div>
+        <div class="kpi-box is-accent">
+          <span class="kpi-label">Neta tras IRPF</span>
+          <strong class="kpi-val tabular" id="kpi-net-post">0,0%</strong>
+          <span class="kpi-sub tabular" id="kpi-irpf-tax">IRPF: 0 €/año</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">ROCE (Cash-on-Cash)</span>
+          <strong class="kpi-val tabular" id="kpi-roce">0,0%</strong>
+          <span class="kpi-sub tabular" id="kpi-cashflow-mo">0 €/mes neto</span>
+        </div>
+      </div>
+
+      <div class="stacked-bar-wrap">
+        <div class="stacked-bar" id="rental-bar"></div>
+        <div class="bar-legend">
+          <span><i class="dot c-profit"></i>Cashflow neto tras IRPF</span>
+          <span><i class="dot c-fees"></i>Hipoteca</span>
+          <span><i class="dot c-tax"></i>OPEX (gastos)</span>
+          <span><i class="dot c-reno"></i>IRPF estimado</span>
+        </div>
+      </div>
+
+      <div class="breakdown-table" id="rental-breakdown"></div>
+    </div>
+  </section>
+
+  ${renderSeoSections(page.seoSections)}
+  ${renderFaqs(page.faqs)}`;
+}
+
+function renderMortgageCalculator(page) {
+  return `
+  ${renderPageHeader(page, 'Sistema Francés · Amortización Anual')}
+  ${renderPresets(MORTGAGE_PRESETS)}
+  <section class="calc-shell">
+    <form id="calc-form" class="calc-card form-card" novalidate>
+      <div class="card-head">
+        <h2>Condiciones de la hipoteca</h2>
+        <button type="button" class="btn-ghost" id="reset-btn">Restablecer</button>
+      </div>
+      <div class="field-grid">
+        <div class="field full">
+          <label for="type">Modalidad de hipoteca</label>
+          <select id="type" name="type">
+            <option value="fija" selected>Hipoteca Fija</option>
+            <option value="mixta">Hipoteca Mixta (tramo fijo + Euríbor)</option>
+            <option value="variable">Hipoteca Variable (Euríbor + diferencial)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="propertyPrice">Precio de la vivienda</label>
+          <div class="input-affix"><input type="number" id="propertyPrice" min="0" step="1000" value="240000"><span class="affix">€</span></div>
+        </div>
+        <div class="field">
+          <label for="loanAmount">Importe del préstamo</label>
+          <div class="input-affix"><input type="number" id="loanAmount" min="0" step="1000" value="192000"><span class="affix">€</span></div>
+        </div>
+        <div class="field">
+          <label for="years">Plazo total</label>
+          <div class="input-affix"><input type="number" id="years" min="1" max="40" step="1" value="25"><span class="affix">años</span></div>
+        </div>
+        <div class="field" data-mortgage-type="fija,mixta">
+          <label for="fixedRate">TIN Tramo Fijo</label>
+          <div class="input-affix"><input type="number" id="fixedRate" min="0" max="15" step="0.05" value="2.80"><span class="affix">%</span></div>
+        </div>
+        <div class="field" data-mortgage-type="mixta" hidden>
+          <label for="fixedYears">Años iniciales a tipo fijo</label>
+          <div class="input-affix"><input type="number" id="fixedYears" min="1" max="25" step="1" value="5"><span class="affix">años</span></div>
+        </div>
+        <div class="field" data-mortgage-type="variable,mixta" hidden>
+          <label for="euribor">Euríbor estimado</label>
+          <div class="input-affix"><input type="number" id="euribor" min="-1" max="10" step="0.05" value="2.40"><span class="affix">%</span></div>
+        </div>
+        <div class="field" data-mortgage-type="variable,mixta" hidden>
+          <label for="spread">Diferencial bancario</label>
+          <div class="input-affix"><input type="number" id="spread" min="0" max="5" step="0.05" value="0.65"><span class="affix">%</span></div>
+        </div>
+        <div class="field">
+          <label for="extraAnnualPayment">Amortización anticipada anual</label>
+          <div class="input-affix"><input type="number" id="extraAnnualPayment" min="0" step="500" value="0"><span class="affix">€/año</span></div>
+        </div>
+        <div class="field">
+          <label for="extraMode">Al amortizar, prefiero reducir:</label>
+          <select id="extraMode" name="extraMode">
+            <option value="plazo" selected>Plazo (ahorrar más intereses)</option>
+            <option value="cuota">Cuota mensual</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" id="copy-link-btn">Copiar enlace con mis datos</button>
+      </div>
+    </form>
+
+    <div class="calc-card results-card" aria-live="polite">
+      <div class="card-head">
+        <h2>Resultado y ahorro de intereses</h2>
+        <span class="pill" id="res-ltv-badge">LTV 80%</span>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-box is-primary">
+          <span class="kpi-label" id="kpi-quota-label">Cuota mensual</span>
+          <strong class="kpi-val tabular" id="kpi-phase1">0 €</strong>
+          <span class="kpi-sub tabular" id="kpi-phase2">Sin cambio de tramo</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Intereses totales</span>
+          <strong class="kpi-val tabular" id="kpi-total-interest">0 €</strong>
+          <span class="kpi-sub tabular" id="kpi-total-paid">Total pagado: 0 €</span>
+        </div>
+        <div class="kpi-box is-accent">
+          <span class="kpi-label">Ahorro por amortización</span>
+          <strong class="kpi-val tabular" id="kpi-interest-saved">0 €</strong>
+          <span class="kpi-sub tabular" id="kpi-months-saved">0 meses recortados</span>
+        </div>
+      </div>
+
+      <div class="stacked-bar-wrap">
+        <div class="stacked-bar" id="mortgage-bar"></div>
+        <div class="bar-legend">
+          <span><i class="dot c-price"></i>Capital amortizado</span>
+          <span><i class="dot c-tax"></i>Intereses totales</span>
+        </div>
+      </div>
+
+      <details class="schedule-details" open>
+        <summary>Cuadro de amortización anual (capital, intereses y saldo pendiente)</summary>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Año</th>
+                <th>Pagos anuales</th>
+                <th>Intereses</th>
+                <th>Capital</th>
+                <th>Saldo final</th>
+              </tr>
+            </thead>
+            <tbody id="mortgage-schedule-body"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  ${renderSeoSections(page.seoSections)}
+  ${renderFaqs(page.faqs)}`;
+}
+
+function renderEffortCalculator(page) {
+  return `
+  ${renderPageHeader(page, 'Límite por Ingresos vs Ahorros')}
+  <section class="calc-shell">
+    <form id="calc-form" class="calc-card form-card" novalidate>
+      <div class="card-head">
+        <h2>Ingresos, ahorros y región</h2>
+        <button type="button" class="btn-ghost" id="reset-btn">Restablecer</button>
+      </div>
+      <div class="field-grid">
+        <div class="field full">
+          <label for="ccaa">Comunidad Autónoma del inmueble</label>
+          <select id="ccaa" name="ccaa">${renderCcaaOptions('madrid')}</select>
+        </div>
+        <div class="field">
+          <label for="propertyType">Tipo de vivienda</label>
+          <select id="propertyType" name="propertyType">
+            <option value="segunda-mano" selected>Segunda mano (ITP)</option>
+            <option value="obra-nueva">Obra nueva (IVA/IGIC + AJD)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="monthlyNetIncome">Ingresos netos mensuales del hogar</label>
+          <div class="input-affix"><input type="number" id="monthlyNetIncome" min="0" step="100" value="3200"><span class="affix">€/mes</span></div>
+        </div>
+        <div class="field">
+          <label for="otherMonthlyDebts">Otras cuotas mensuales (coche, préstamos)</label>
+          <div class="input-affix"><input type="number" id="otherMonthlyDebts" min="0" step="50" value="0"><span class="affix">€/mes</span></div>
+        </div>
+        <div class="field">
+          <label for="availableSavings">Ahorros totales disponibles</label>
+          <div class="input-affix"><input type="number" id="availableSavings" min="0" step="1000" value="65000"><span class="affix">€</span></div>
+        </div>
+        <div class="field">
+          <label for="maxEffortPct">Ratio máximo de endeudamiento</label>
+          <div class="input-affix"><input type="number" id="maxEffortPct" min="15" max="45" step="1" value="35"><span class="affix">%</span></div>
+        </div>
+        <div class="field">
+          <label for="maxLtvPct">% Financiación bancaria esperada</label>
+          <div class="input-affix"><input type="number" id="maxLtvPct" min="50" max="100" step="5" value="80"><span class="affix">%</span></div>
+        </div>
+        <div class="field">
+          <label for="interestRate">TIN hipotecario estimado</label>
+          <div class="input-affix"><input type="number" id="interestRate" min="0" max="12" step="0.1" value="2.9"><span class="affix">%</span></div>
+        </div>
+        <div class="field">
+          <label for="years">Plazo hipoteca</label>
+          <div class="input-affix"><input type="number" id="years" min="5" max="40" step="1" value="30"><span class="affix">años</span></div>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" id="copy-link-btn">Copiar enlace con mis datos</button>
+      </div>
+    </form>
+
+    <div class="calc-card results-card" aria-live="polite">
+      <div class="card-head">
+        <h2>Tu techo de compra real</h2>
+        <span class="pill" id="res-limiting-badge">Limitado por ahorros</span>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-box is-accent">
+          <span class="kpi-label">Precio máximo recomendado</span>
+          <strong class="kpi-val tabular" id="kpi-max-price">0 €</strong>
+          <span class="kpi-sub tabular" id="kpi-est-quota">Cuota est.: 0 €/mes</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Tope por ingresos</span>
+          <strong class="kpi-val tabular" id="kpi-by-income">0 €</strong>
+          <span class="kpi-sub tabular" id="kpi-max-quota">Cuota máx.: 0 €/mes</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Tope por ahorros + impuestos</span>
+          <strong class="kpi-val tabular" id="kpi-by-savings">0 €</strong>
+          <span class="kpi-sub tabular" id="kpi-savings-gap">Faltan 0 €</span>
+        </div>
+      </div>
+
+      <div class="breakdown-table" id="effort-breakdown"></div>
+    </div>
+  </section>
+
+  ${renderSeoSections(page.seoSections)}
+  ${renderFaqs(page.faqs)}`;
+}
+
+function renderComparisonPage(page) {
+  const cols = page.comparisonTable.columns;
+  const rows = page.comparisonTable.rows;
+  return `
+  ${renderPageHeader(page, 'Comparativa Neutral · Datos 2026')}
+  <section class="content-card">
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>${cols.map((c) => `<th>${escapeHtml(c)}</th>`).join('')}</tr>
+        </thead>
+        <tbody>
+          ${rows
+            .map(
+              (r) => `<tr>${r.map((cell, idx) => (idx === 0 ? `<td><strong>${escapeHtml(cell)}</strong></td>` : `<td>${escapeHtml(cell)}</td>`)).join('')}</tr>`
+            )
+            .join('')}
+        </tbody>
+      </table>
+    </div>
+    ${
+      page.relatedLinks
+        ? `<div class="cta-row">${page.relatedLinks
+            .map((l, i) => `<a href="${escapeHtml(l.href)}" class="${i === 0 ? 'btn-primary' : 'btn-secondary'}">${escapeHtml(l.label)}</a>`)
+            .join('')}</div>`
+        : ''
+    }
+  </section>
+  ${renderSeoSections(page.seoSections)}
+  ${renderFaqs(page.faqs)}`;
+}
+
+function renderTemplatePage(page) {
+  return `
+  ${renderPageHeader(page, 'Archivo .XLSX Nativo · Sin Macros · 5 Pestañas')}
+  <section class="content-card template-hero-card">
+    <div class="template-grid">
+      <div>
+        <h2>Qué resuelve esta hoja profesional</h2>
+        <p>Diseñada específicamente para el mercado inmobiliario y fiscal español. Sustituye hojas improvisadas por un libro conectado donde cambias el precio o la Comunidad Autónoma y se recalculan impuestos, hipoteca, IRPF y flujo de caja a 30 años al instante.</p>
+        <ul class="feature-list">
+          <li><strong>1. Resumen_Ejecutivo:</strong> Panel de KPIs, semáforo de viabilidad y resumen YTD de cobros reales.</li>
+          <li><strong>2. Gastos_Compra:</strong> Tabla automática con las 17 CCAA + Ceuta y Melilla (ITP, IVA/IGIC/IPSI y AJD) mediante <code>INDEX/MATCH</code>.</li>
+          <li><strong>3. Analisis_Alquiler:</strong> Selector Tradicional / Habitaciones, OPEX, hipoteca (<code>PMT</code>) y cálculo fiscal de IRPF con reducción 50%-90%.</li>
+          <li><strong>4. Proyeccion_30_Anos:</strong> Tabla dinámica año 1 a 30 con revalorización, inflación de rentas, amortización de deuda y patrimonio neto.</li>
+          <li><strong>5. Control_Alquileres:</strong> Registro mensual de rentas cobradas y gastos deducibles listo para la declaración de la Renta.</li>
+        </ul>
+        <div class="cta-row">
+          <a href="${escapeHtml(SITE.templatePath)}" download="${escapeHtml(SITE.templateFilename)}" class="btn-primary">Descargar Plantilla .XLSX Gratis (Fase 1)</a>
+          <a href="/rentabilidad-alquiler/" class="btn-secondary">Probar Calculadora Web →</a>
+        </div>
+        <!-- PHASE 2 HOOK: Sustituir o complementar descarga gratuita con checkout de versión Pro ampliada en Fase 2 -->
+      </div>
+      <div class="template-preview-box">
+        <h3>Especificaciones técnicas</h3>
+        <div class="breakdown-table">
+          <div class="bd-row"><span>Formato</span><strong>Excel (.xlsx) / Google Sheets</strong></div>
+          <div class="bd-row"><span>Macros VBA</span><strong>Ninguna (100% fórmulas limpias)</strong></div>
+          <div class="bd-row"><span>Pestañas</span><strong>5 hojas enlazadas</strong></div>
+          <div class="bd-row"><span>Cobertura fiscal</span><strong>19 territorios de España</strong></div>
+          <div class="bd-row"><span>Coste en Fase 1</span><strong>0 € (descarga directa)</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  ${renderFaqs(page.faqs)}`;
+}
+
+function renderHubHome(page) {
+  return `
+  <section class="home-hero">
+    <span class="hero-badge">Mercado Inmobiliario España · Edición Gratuita Fase 1</span>
+    <h1>${escapeHtml(page.h1)}</h1>
+    <p class="hero-lead">${escapeHtml(page.lead)}</p>
+    <div class="cta-row">
+      <a href="/gastos-compra-vivienda/" class="btn-primary">Calcular Gastos e ITP →</a>
+      <a href="/rentabilidad-alquiler/" class="btn-secondary">Rentabilidad de Alquiler</a>
+      <a href="/plantillas/excel-inversion-inmobiliaria/" class="btn-ghost-border">Plantilla Excel (.xlsx)</a>
+    </div>
+  </section>
+
+  <section class="hub-grid">
+    <a href="/gastos-compra-vivienda/" class="hub-card">
+      <span class="hub-tag">Impuestos CCAA</span>
+      <h2>Gastos de Compra + ITP / IVA / AJD</h2>
+      <p>Calcula impuestos en las 17 Comunidades Autónomas, Ceuta y Melilla, valor de referencia de Catastro, notaría y registro.</p>
+      <span class="hub-cta">Abrir calculadora →</span>
+    </a>
+    <a href="/rentabilidad-alquiler/" class="hub-card">
+      <span class="hub-tag">Inversión y Fiscalidad</span>
+      <h2>Rentabilidad Neta y Habitaciones</h2>
+      <p>Simula alquiler tradicional o por habitaciones con OPEX reales, hipoteca, amortización del 3% y reducciones de IRPF.</p>
+      <span class="hub-cta">Calcular rentabilidad →</span>
+    </a>
+    <a href="/simulador-hipoteca/" class="hub-card">
+      <span class="hub-tag">Financiación</span>
+      <h2>Simulador Hipoteca y Amortización</h2>
+      <p>Compara hipoteca fija, mixta o variable, consulta los 30 años de cuadro y mide tu ahorro amortizando capital.</p>
+      <span class="hub-cta">Simular cuota →</span>
+    </a>
+    <a href="/esfuerzo-hipotecario/" class="hub-card">
+      <span class="hub-tag">Capacidad Real</span>
+      <h2>Esfuerzo Hipotecario y Entrada</h2>
+      <p>Descubre el precio máximo que puedes pagar combinando tu ratio de endeudamiento (30%-35%) y tus ahorros.</p>
+      <span class="hub-cta">Calcular tope →</span>
+    </a>
+  </section>
+
+  <section class="content-card">
+    <h2>Guías fiscales por Comunidad Autónoma (17 CCAA + Ceuta y Melilla)</h2>
+    <p class="muted">Accede directamente a la calculadora preconfigurada con los tramos vigentes de ITP, IVA/IGIC/IPSI y AJD de las 19 autonomías, ordenadas alfabéticamente:</p>
+    <div class="region-chips">
+      ${SORTED_CCAA_ENTRIES.map(([key, info]) => {
+        const ajdStr = info.ajdRate.toString().replace('.', ',');
+        const newBuildSummary =
+          info.newBuildTaxName === 'IVA'
+            ? `AJD ${ajdStr}%`
+            : `${info.newBuildTaxName} ${info.newBuildTaxRate}% · AJD ${ajdStr}%`;
+        return `<a href="/comunidades/${escapeHtml(key)}/" class="region-chip"><strong>${escapeHtml(info.name)}</strong><span>ITP ${escapeHtml(info.itpDisplay)} · ${escapeHtml(newBuildSummary)}</span></a>`;
+      }).join('')}
+    </div>
+  </section>
+
+  <section class="content-card">
+    <h2>Comparativas neutrales y plantilla profesional</h2>
+    <div class="three-col-links">
+      <a href="/comparativas/hipoteca-fija-vs-mixta-vs-variable/" class="mini-card">
+        <h3>Hipoteca Fija vs Mixta vs Variable</h3>
+        <p>Riesgo de Euríbor, comisiones por ley y perfil recomendado.</p>
+      </a>
+      <a href="/comparativas/alquiler-tradicional-vs-habitaciones/" class="mini-card">
+        <h3>Tradicional vs Habitaciones</h3>
+        <p>Cashflow real tras suministros, rotación y reglas del IRPF.</p>
+      </a>
+      <a href="/plantillas/excel-inversion-inmobiliaria/" class="mini-card">
+        <h3>Plantilla Excel / Google Sheets</h3>
+        <p>5 pestañas sin macros con proyección a 30 años y control mensual.</p>
+      </a>
+    </div>
+  </section>
+
+  ${renderFaqs(page.faqs)}`;
+}
+
+function renderStaticPage(page) {
+  return `
+  ${renderPageHeader(page, 'PisoNeto · Información')}
+  ${renderSeoSections(page.seoSections)}
+  <section class="content-card">
+    <div class="cta-row">
+      <a href="/" class="btn-primary">Volver al inicio</a>
+      <a href="/gastos-compra-vivienda/" class="btn-secondary">Calculadora de Gastos e ITP</a>
+    </div>
+  </section>`;
+}
+
+export function renderPageBody(page) {
+  switch (page.calculator) {
+    case 'hub':
+      return renderHubHome(page);
+    case 'purchase':
+      return renderPurchaseCalculator(page);
+    case 'rental':
+      return renderRentalCalculator(page);
+    case 'mortgage':
+      return renderMortgageCalculator(page);
+    case 'effort':
+      return renderEffortCalculator(page);
+    case 'comparison':
+      return renderComparisonPage(page);
+    case 'template':
+      return renderTemplatePage(page);
+    default:
+      return renderStaticPage(page);
+  }
+}
+
+export function renderNotFoundPage() {
+  return `
+  <section class="content-card not-found">
+    <span class="hero-badge">Error 404</span>
+    <h1>Página no encontrada</h1>
+    <p class="hero-lead">La calculadora o guía inmobiliaria que buscas no existe o ha cambiado de ruta.</p>
+    <div class="cta-row">
+      <a href="/" class="btn-primary">Ir al Hub Principal</a>
+      <a href="/gastos-compra-vivienda/" class="btn-secondary">Gastos de Compra e ITP</a>
+      <a href="/rentabilidad-alquiler/" class="btn-secondary">Rentabilidad Alquiler</a>
+    </div>
+  </section>`;
+}

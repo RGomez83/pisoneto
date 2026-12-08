@@ -1,0 +1,519 @@
+import { SORTED_CCAA_ENTRIES } from './taxes.mjs';
+
+const BASE_PAGES = [
+  {
+    id: 'home',
+    path: '/',
+    calculator: 'hub',
+    title: 'PisoNeto — Calculadoras de Inversión Inmobiliaria e Hipotecas en España',
+    description:
+      'Calcula gratis tus gastos de compra (ITP, IVA y AJD en las 17 CCAA, Ceuta y Melilla), rentabilidad neta de alquiler tradicional o por habitaciones con IRPF, cuota hipotecaria y esfuerzo máximo.',
+    h1: 'Calculadoras de inversión inmobiliaria y vivienda en España',
+    lead:
+      'Calcula en segundos el ITP/IVA exacto por Comunidad Autónoma, la rentabilidad neta real tras IRPF, tu cuota hipotecaria con amortizaciones y la entrada que necesitas sin registrarte.',
+    faqs: [
+      {
+        q: '¿Son gratuitas las calculadoras de PisoNeto?',
+        a: 'Sí. Todas las calculadoras funcionan al 100% en tu navegador de forma gratuita, sin registros, sin publicidad invasiva y sin enviar tus datos económicos a ningún servidor.',
+      },
+      {
+        q: '¿Incluye los impuestos de todas las Comunidades Autónomas?',
+        a: 'Sí. Integramos el ITP (incluyendo escalas progresivas por tramos en Cataluña, Baleares, Aragón, Asturias, Castilla y León, Extremadura y C. Valenciana), el IVA/IGIC/IPSI de obra nueva y el AJD en las 17 autonomías más Ceuta y Melilla.',
+      },
+      {
+        q: '¿Cómo calcula PisoNeto la rentabilidad neta y el IRPF del alquiler?',
+        a: 'Resta todos los gastos reales (comunidad, IBI, seguros, mantenimiento, suministros e intereses hipotecarios) y aplica la amortización fiscal del 3% sobre el valor de construcción y la reducción vigente del 50%, 60%, 70% o 90% cuando corresponde.',
+      },
+    ],
+  },
+  {
+    id: 'purchase-costs',
+    path: '/gastos-compra-vivienda/',
+    calculator: 'purchase',
+    title: 'Calculadora Gastos de Compra Vivienda + ITP, IVA y AJD por CCAA | PisoNeto',
+    description:
+      'Calcula los gastos de compraventa de vivienda en España: ITP por tramos o tipo reducido, IVA (10%), IGIC (7%), IPSI, AJD, notaría, registro, gestoría y tasación según tu Comunidad Autónoma.',
+    h1: 'Calculadora de Gastos de Compra e Impuestos (ITP / IVA / AJD)',
+    lead:
+      'Desglosa impuestos autonómicos, valor de referencia de Catastro, notaría, registro, gestoría y tasación en las 17 Comunidades Autónomas, Ceuta y Melilla.',
+    seoSections: [
+      {
+        heading: 'Segunda mano (ITP) vs Obra nueva (IVA / IGIC / IPSI + AJD)',
+        body: 'En España, comprar una vivienda usada tributa por el Impuesto de Transmisiones Patrimoniales (ITP), cedido a las Comunidades Autónomas (entre el 4% habitual en País Vasco y el 10%-13% progresivo en Cataluña o Baleares). La obra nueva tributa por IVA del 10% en península y Baleares (7% IGIC en Canarias, 4% IPSI en Ceuta/Melilla) más Actos Jurídicos Documentados (AJD) entre el 0,5% y el 2%.',
+      },
+      {
+        heading: 'Impacto del valor de referencia de Catastro y Ley Hipotecaria 5/2019',
+        body: 'Para el ITP se toma como base imponible el mayor valor entre el precio escriturado y el valor de referencia de Catastro. Además, desde la Ley 5/2019 de Crédito Inmobiliario, el banco asume la notaría, registro, gestoría y AJD de la escritura de hipoteca; el comprador solo abona la tasación y la escritura de compraventa.',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿Qué porcentaje extra necesito ahorrar además del 20% de entrada?',
+        a: 'Como regla general en España necesitas entre un 8% y un 12% adicional sobre el precio de compraventa para cubrir ITP o IVA+AJD, notaría, registro, gestoría y tasación. En comunidades con ITP bajo (Madrid 6%) ronda el 7,5%-8%, mientras que en Cataluña o C. Valenciana (10%) supera el 11,5%.',
+      },
+      {
+        q: '¿Qué ocurre si el valor de referencia de Catastro es superior al precio de compra?',
+        a: 'Hacienda autonómica liquida el ITP sobre el valor de referencia de Catastro si este es mayor que el precio pactado en escritura. Introduce ambos importes en la calculadora para ver el impacto exacto.',
+      },
+      {
+        q: '¿Quién paga los gastos de la hipoteca?',
+        a: 'Según la Ley 5/2019, la entidad financiera paga el AJD, notaría, registro y gestoría de la escritura de préstamo hipotecario. El comprador asume la tasación homologada (habitualmente 300-500 €) y los gastos propios de la compraventa.',
+      },
+    ],
+  },
+  {
+    id: 'rental-yield',
+    path: '/rentabilidad-alquiler/',
+    calculator: 'rental',
+    title: 'Calculadora Rentabilidad Alquiler Neta, Habitaciones e IRPF España | PisoNeto',
+    description:
+      'Calcula la rentabilidad bruta, neta antes y después de impuestos (IRPF con reducciones del 50%, 60%, 70% y 90%), cashflow mensual y ROCE en alquiler tradicional o por habitaciones.',
+    h1: 'Calculadora de Rentabilidad de Alquiler (Tradicional y Habitaciones)',
+    lead:
+      'Compara alquiler tradicional frente a alquiler por habitaciones con gastos reales (OPEX), hipoteca, amortización del 3% del inmueble y reducciones de IRPF vigentes en España.',
+    seoSections: [
+      {
+        heading: 'Diferencia entre rentabilidad bruta, neta y ROCE (Cash-on-Cash)',
+        body: 'La rentabilidad bruta divide la renta anual entre el precio de compra y sirve solo como primer filtro. La rentabilidad neta real incluye los gastos de adquisición (ITP/IVA, reforma), descuenta comunidad, IBI, seguros, mantenimiento y vacancia, y calcula el retorno tras IRPF. Si financias con hipoteca, el ROCE mide el rendimiento sobre tu capital propio aportado.',
+      },
+      {
+        heading: 'Amortización fiscal del 3% y reducciones de IRPF (50%, 60%, 70% y 90%)',
+        body: 'En rendimientos del capital inmobiliario puedes deducir gastos de conservación, IBI, comunidad, seguros, intereses de hipoteca y un 3% anual del mayor valor entre coste de adquisición y valor catastral de la construcción (excluido el suelo). Sobre el rendimiento neto positivo se aplica la reducción del 50% general (contratos desde mayo de 2023), 60% por rehabilitación o contrato previo, 70% a jóvenes en zona tensionada o 90% por rebaja ≥5% en zona tensionada.',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿El alquiler por habitaciones tiene derecho a reducción en el IRPF?',
+        a: 'Según consultas vinculantes de la Dirección General de Tributos, puede aplicarse la reducción siempre que cada contrato de habitación esté sujeto a la LAU con destino de vivienda habitual permanente del inquilino (no alquiler de temporada ni turístico) y no constituya actividad económica.',
+      },
+      {
+        q: '¿Qué rentabilidad neta mínima buscan los inversores en España?',
+        a: 'En mercados prime (Madrid centro, Barcelona, San Sebastián) las rentabilidades netas suelen situarse entre el 3,5% y el 5% con menor riesgo de vacancia; en ciudades secundarias o estrategias por habitaciones se buscan rentabilidades netas a partir del 6%-8% para compensar gestión y riesgo.',
+      },
+    ],
+  },
+  {
+    id: 'mortgage-sim',
+    path: '/simulador-hipoteca/',
+    calculator: 'mortgage',
+    title: 'Simulador de Hipoteca Fija, Variable y Mixta + Amortización Anticipada | PisoNeto',
+    description:
+      'Simula tu cuota mensual en hipoteca fija, variable (Euríbor + diferencial) o mixta, consulta el cuadro anual de amortización y calcula cuánto ahorras amortizando anticipadamente.',
+    h1: 'Simulador de Hipoteca y Amortización Anticipada',
+    lead:
+      'Calcula tu cuota mensual en hipoteca fija, variable o mixta, visualiza intereses frente a capital año a año y comprueba cuánto ahorras reduciendo plazo o cuota.',
+    seoSections: [
+      {
+        heading: 'Cómo funciona el sistema de amortización francés en España',
+        body: 'Casi todas las hipotecas en España utilizan el sistema francés de cuota constante: al principio del préstamo pagas una proporción alta de intereses y menos capital; a medida que baja el capital pendiente, crece la parte destinada a amortizar deuda. Por eso, amortizar anticipadamente en los primeros años genera un ahorro de intereses mucho mayor.',
+      },
+      {
+        heading: '¿Reducir plazo o reducir cuota al amortizar?',
+        body: 'Reducir plazo mantiene tu cuota mensual actual pero recorta meses del final de la hipoteca, maximizando el ahorro total de intereses. Reducir cuota alivia tu presupuesto mensual de inmediato (o mejora el cashflow de un piso en alquiler), aunque el ahorro acumulado en intereses sea menor.',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿Qué ocurre en una hipoteca mixta cuando termina el tramo fijo?',
+        a: 'Durante los primeros años (habitualmente 3, 5 o 10 años) pagas una cuota fija con el TIN inicial. Al empezar el tramo variable, el capital pendiente en ese momento se recalcula al Euríbor vigente más el diferencial pactado para los años restantes.',
+      },
+      {
+        q: '¿Cuánto se ahorra aportando 2.000 € al año de amortización anticipada?',
+        a: 'En una hipoteca media de 190.000 € a 30 años, aportar 2.000 € anuales reduciendo plazo puede recortar entre 6 y 8 años de vida del préstamo y ahorrar más de 20.000 € en intereses totales. Compruébalo arriba con tus cifras exactas.',
+      },
+    ],
+  },
+  {
+    id: 'mortgage-effort',
+    path: '/esfuerzo-hipotecario/',
+    calculator: 'effort',
+    title: 'Calculadora de Esfuerzo Hipotecario y Entrada Necesaria en España | PisoNeto',
+    description:
+      'Descubre qué precio máximo de vivienda puedes comprar según tus ingresos netos (regla del 30%-35%), tus deudas actuales y tus ahorros disponibles según tu Comunidad Autónoma.',
+    h1: 'Calculadora de Esfuerzo Hipotecario y Entrada Necesaria',
+    lead:
+      'Comprueba qué te limita antes en España: tu capacidad de cuota mensual (endeudamiento máximo del 30%-35%) o tus ahorros para cubrir el 20% de entrada más impuestos.',
+    seoSections: [
+      {
+        heading: 'La doble barrera al comprar vivienda en España: cuota vs ahorros',
+        body: 'Los bancos en España suelen exigir dos condiciones simultáneas: que la suma de cuotas de hipoteca y otros préstamos no supere el 30%-35% de los ingresos netos del hogar, y que aportes al menos el 20% del precio de compra más todos los impuestos y gastos de escrituración (salvo avales ICO jóvenes o financiación >80%).',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿Qué porcentaje de endeudamiento recomiendan el Banco de España y los bancos?',
+        a: 'La referencia prudencial estándar es no superar el 30%-35% de los ingresos netos mensuales destinando ese porcentaje a la suma de cuota hipotecaria y otras deudas financieras (coche, tarjetas, préstamos personales).',
+      },
+      {
+        q: '¿Por qué influye tanto la Comunidad Autónoma en el precio máximo?',
+        a: 'Con 60.000 € ahorrados y una financiación del 80%, en Madrid (ITP 6%) necesitas ~27,5% del precio en ahorros totales, mientras que en Cataluña o C. Valenciana (ITP 10%) necesitas ~31,5%, reduciendo sensiblemente el precio máximo accesible.',
+      },
+    ],
+  },
+  {
+    id: 'ccaa-cataluna',
+    path: '/comunidades/cataluna/',
+    calculator: 'purchase',
+    defaultCcaa: 'cataluna',
+    title: 'Calculadora ITP y Gastos de Compra en Cataluña (2026) | PisoNeto',
+    description:
+      'Calcula el ITP progresivo en Cataluña (10%, 11%, 12%, 13%), tipos reducidos del 5% para jóvenes y familias, IVA + AJD (1,5%) en obra nueva, notaría y registro.',
+    h1: 'Gastos de compra e ITP en Cataluña',
+    lead:
+      'Simula al instante el Impuesto de Transmisiones Patrimoniales progresivo en Cataluña (10% hasta 600.000 € y tramos superiores), tipo reducido del 5% o IVA + AJD del 1,5% en obra nueva.',
+    seoSections: [
+      {
+        heading: 'Tramos del ITP y tipos bonificados en Cataluña',
+        body: 'En Cataluña el ITP general parte del 10% hasta 600.000 €, sube al 11% entre 600.000 € y 900.000 €, al 12% hasta 1.500.000 € y al 13% por el exceso (con tipo especial del 20% aplicable a grandes tenedores en determinados supuestos). Para vivienda habitual de jóvenes menores de 35 años que cumplan el límite de renta, familias numerosas, monoparentales o discapacidad existe el tipo reducido del 5%.',
+      },
+      {
+        heading: 'Obra nueva en Cataluña: IVA 10% + AJD 1,5%',
+        body: 'Si compras obra nueva en Barcelona, Girona, Tarragona o Lleida, el ITP se sustituye por el 10% de IVA más un 1,5% de Actos Jurídicos Documentados (AJD), lo que sitúa la carga fiscal en el 11,5% antes de notaría y registro.',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿Cuánto son los gastos totales al comprar un piso de 250.000 € en Cataluña?',
+        a: 'En segunda mano con tipo general del 10%, el ITP asciende a 25.000 €. Sumando notaría, registro, gestoría y tasación (~2.600 €), los gastos totales rondan los 27.600 € (aprox. un 11%).',
+      },
+    ],
+  },
+  {
+    id: 'ccaa-madrid',
+    path: '/comunidades/madrid/',
+    calculator: 'purchase',
+    defaultCcaa: 'madrid',
+    title: 'Calculadora ITP y Gastos de Compra en Madrid (2026) | PisoNeto',
+    description:
+      'Calcula el ITP del 6% en Madrid, bonificación de vivienda habitual, IVA + AJD del 0,75% en obra nueva y gastos de notaría y registro.',
+    h1: 'Gastos de compra e ITP en Madrid',
+    lead:
+      'Simula tus impuestos de compraventa en Madrid: ITP general del 6%, obra nueva con IVA 10% + AJD 0,75% y desglose completo de notaría, registro y tasación.',
+    seoSections: [
+      {
+        heading: 'Fiscalidad de la compraventa en Madrid: uno de los ITP más bajos',
+        body: 'La Comunidad de Madrid mantiene un tipo general de ITP del 6% para vivienda de segunda mano (con bonificación del 10% en cuota para vivienda habitual hasta 250.000 € y tipo del 4% para familias numerosas). En obra nueva, además del 10% de IVA estatal, el AJD autonómico general es del 0,75%.',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿Cuántos ahorros necesito para comprar un piso de 300.000 € en Madrid?',
+        a: 'Con una hipoteca al 80% (240.000 €), necesitarás 60.000 € de entrada más unos 21.000 € de ITP (18.000 € al 6%) y gastos de notaría, registro, gestoría y tasación: aproximadamente 81.000 € en total.',
+      },
+    ],
+  },
+  {
+    id: 'ccaa-andalucia',
+    path: '/comunidades/andalucia/',
+    calculator: 'purchase',
+    defaultCcaa: 'andalucia',
+    title: 'Calculadora ITP y Gastos de Compra en Andalucía (2026) | PisoNeto',
+    description:
+      'Calcula el ITP único del 7% en Andalucía, tipo reducido del 3,5% para jóvenes y vivienda habitual, IVA + AJD del 1,2% en obra nueva y gastos de escritura.',
+    h1: 'Gastos de compra e ITP en Andalucía',
+    lead:
+      'Calcula el ITP general del 7% en Andalucía (Málaga, Sevilla, Granada, Córdoba, Cádiz, Almería, Huelva y Jaén), tipos reducidos del 3,5% y obra nueva con AJD del 1,2%.',
+    seoSections: [
+      {
+        heading: 'ITP único del 7% y bonificaciones en Andalucía',
+        body: 'Andalucía aplica un tipo general único del 7% en el ITP para vivienda usada, eliminando la antigua escala progresiva superior. Además, contempla un tipo reducido del 3,5% para menores de 35 años o determinados colectivos cuando la vivienda habitual no supera los límites establecidos.',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿Qué impuesto paga la obra nueva en Andalucía?',
+        a: 'Tributa por IVA del 10% más un AJD autonómico general del 1,2% sobre el precio escriturado.',
+      },
+    ],
+  },
+  {
+    id: 'ccaa-valencia',
+    path: '/comunidades/comunidad-valenciana/',
+    calculator: 'purchase',
+    defaultCcaa: 'comunidad-valenciana',
+    title: 'Calculadora ITP y Gastos de Compra en Comunidad Valenciana (2026) | PisoNeto',
+    description:
+      'Calcula el ITP en la Comunidad Valenciana (10% hasta 1M € y 11% superior, tipos reducidos 6%-8% para jóvenes), IVA + AJD del 1,5% en obra nueva y gastos reales.',
+    h1: 'Gastos de compra e ITP en Comunidad Valenciana',
+    lead:
+      'Desglosa el ITP valenciano (10% general hasta 1.000.000 € y 11% a partir de esa cuantía), tipos reducidos para menores de 35 años y obra nueva con AJD del 1,5%.',
+    seoSections: [
+      {
+        heading: 'ITP y tipos reducidos en Valencia, Alicante y Castellón',
+        body: 'El tipo general del ITP en la Comunitat Valenciana se sitúa en el 10% hasta 1.000.000 € (11% sobre el exceso), con tipos reducidos del 6% u 8% para jóvenes menores de 35 años en adquisición de primera vivienda habitual dentro de los límites de precio y renta vigentes.',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿Qué porcentaje extra suponen los gastos de compra en Valencia?',
+        a: 'En segunda mano con tipo general del 10%, el coste total de impuestos y formalidades suele situarse entre el 11% y el 11,5% del precio de compra.',
+      },
+    ],
+  },
+  {
+    id: 'ccaa-pais-vasco',
+    path: '/comunidades/pais-vasco/',
+    calculator: 'purchase',
+    defaultCcaa: 'pais-vasco',
+    title: 'Calculadora ITP y Gastos de Compra en País Vasco (2026) | PisoNeto',
+    description:
+      'Calcula el ITP foral en País Vasco (4% vivienda habitual y 7% general para inversión), IVA + AJD del 0,5% en obra nueva y gastos en Álava, Bizkaia y Gipuzkoa.',
+    h1: 'Gastos de compra e ITP en País Vasco',
+    lead:
+      'Simula el régimen foral vasco en Álava, Bizkaia y Gipuzkoa: 4% en vivienda habitual (perfil reducido), 7% general para inversión o segunda residencia y AJD del 0,5%.',
+    seoSections: [
+      {
+        heading: 'Régimen foral del País Vasco: 4% habitual vs 7% inversión',
+        body: 'En los tres territorios históricos (Álava, Bizkaia y Gipuzkoa), el ITP general para segundas residencias o inversión inmobiliaria es del 7%, mientras que la compra de vivienda habitual disfruta de un tipo del 4% (y 2,5% en determinados supuestos ≤120 m²). El AJD de obra nueva es de los más bajos de España: 0,5%.',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿Cómo selecciono el tipo de vivienda habitual del 4% en la calculadora?',
+        a: 'Selecciona "Tipo reducido" en el desplegable de perfil del comprador para aplicar automáticamente el 4% foral de vivienda habitual en País Vasco.',
+      },
+    ],
+  },
+  {
+    id: 'ccaa-canarias',
+    path: '/comunidades/canarias/',
+    calculator: 'purchase',
+    defaultCcaa: 'canarias',
+    title: 'Calculadora ITP, IGIC y Gastos de Compra en Canarias (2026) | PisoNeto',
+    description:
+      'Calcula el ITP del 6,5% en segunda mano o el IGIC del 7% + AJD 0,75% en obra nueva en Canarias, junto con notaría, registro y tasación.',
+    h1: 'Gastos de compra, ITP e IGIC en Canarias',
+    lead:
+      'Calcula tus impuestos en Tenerife, Gran Canaria, Lanzarote y resto de islas: ITP general del 6,5% en segunda mano o IGIC del 7% + AJD del 0,75% en obra nueva.',
+    seoSections: [
+      {
+        heading: 'Por qué Canarias paga IGIC en lugar de IVA en obra nueva',
+        body: 'Gracias al Régimen Económico y Fiscal de Canarias, la compra de vivienda nueva tributa por IGIC al 7% general (frente al 10% de IVA en la península) más un AJD del 0,75%. En segunda mano, el ITP general es del 6,5% (4% o 1% en supuestos reducidos).',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿Es más barato comprar obra nueva en Canarias que en la península?',
+        a: 'Fiscalmente sí: la combinación IGIC (7%) + AJD (0,75%) suma un 7,75%, frente al 10,75%-12% habitual en las comunidades peninsulares.',
+      },
+    ],
+  },
+  {
+    id: 'comp-mortgages',
+    path: '/comparativas/hipoteca-fija-vs-mixta-vs-variable/',
+    calculator: 'comparison',
+    title: 'Hipoteca Fija vs Mixta vs Variable en España (2026): Comparativa Neutral | PisoNeto',
+    description:
+      'Comparativa práctica entre hipoteca fija, mixta y variable en España: riesgo de Euríbor, estabilidad de cuota, comisiones de amortización y cuándo conviene cada una.',
+    h1: 'Hipoteca Fija vs Mixta vs Variable: ¿cuál conviene según tu perfil?',
+    lead:
+      'Análisis neutral de ventajas, riesgos, comisiones máximas por ley y escenarios reales de Euríbor para decidir sin sesgos comerciales.',
+    comparisonTable: {
+      columns: ['Criterio', 'Hipoteca Fija', 'Hipoteca Mixta', 'Hipoteca Variable'],
+      rows: [
+        ['Cuota mensual', '100% estable toda la vida', 'Fija 3-10 años; luego Euríbor + diferencial', 'Revisión semestral o anual con Euríbor'],
+        ['Tipo inicial orientativo', 'Medio (estabilidad total)', 'Más bajo en el tramo fijo inicial', 'Depende del Euríbor vigente + diferencial'],
+        ['Riesgo de tipos de interés', 'Nulo', 'Medio (diferido tras el tramo fijo)', 'Alto (exposición directa a subidas)'],
+        ['Comisión máxima desistimiento (Ley 5/2019)', '2% primeros 10 años; 1,5% después', 'Según tramo fijo/variable vigente', '0,25% (3 años) o 0,15% (5 años); 0% después'],
+        ['Ideal para…', 'Compradores de vivienda habitual a largo plazo', 'Quien prevé amortizar fuerte los primeros 5-10 años', 'Perfiles con alto colchón o venta a corto plazo'],
+      ],
+    },
+    seoSections: [
+      {
+        heading: 'Cómo decidir con números y no con predicciones',
+        body: 'Una hipoteca mixta suele ofrecer un TIN inicial inferior al de la fija durante los primeros 5 años. Si utilizas ese ahorro de cuota para amortizar capital anticipadamente antes de entrar en el tramo variable, reduces drásticamente tu exposición futura al Euríbor. Puedes probar ambos escenarios directamente en nuestro Simulador de Hipoteca.',
+      },
+    ],
+    relatedLinks: [
+      { href: '/simulador-hipoteca/', label: 'Probar tu caso en el Simulador de Hipoteca' },
+      { href: '/esfuerzo-hipotecario/', label: 'Calcular tu Esfuerzo Hipotecario máximo' },
+    ],
+    faqs: [
+      {
+        q: '¿Qué pasa si amortizo capital durante el tramo fijo de una mixta?',
+        a: 'Llegas al cambio a tipo variable con un capital pendiente mucho menor, por lo que incluso una subida moderada del Euríbor tendrá un impacto reducido en tu cuota.',
+      },
+    ],
+  },
+  {
+    id: 'comp-rental',
+    path: '/comparativas/alquiler-tradicional-vs-habitaciones/',
+    calculator: 'comparison',
+    title: 'Alquiler Tradicional vs Alquiler por Habitaciones en España: Comparativa | PisoNeto',
+    description:
+      'Compara ingresos, gastos (suministros, desgaste, rotación), gestión, riesgo de impago y fiscalidad IRPF entre alquiler tradicional de vivienda completa y por habitaciones.',
+    h1: 'Alquiler Tradicional vs Alquiler por Habitaciones en España',
+    lead:
+      'Comparativa transparente de rentabilidad neta real, esfuerzo de gestión, suministros y requisitos de la Agencia Tributaria para aplicar reducciones de IRPF.',
+    comparisonTable: {
+      columns: ['Factor clave', 'Alquiler Tradicional (vivienda completa)', 'Alquiler por Habitaciones'],
+      rows: [
+        ['Ingresos brutos', '1 renta mensual única', '+25% a +55% de ingresos brutos en pisos de 3-4 hab.'],
+        ['Suministros (luz, agua, internet)', 'Los paga el inquilino', 'Habitualmente los asume o prorratea el propietario'],
+        ['Tiempo de gestión y rotación', 'Bajo (estancias de 3-5 años)', 'Medio-alto (alta rotación anual, limpieza zonas comunes)'],
+        ['Riesgo de vacancia total', '0% o 100% al cambiar inquilino', 'Diversificado entre 3-4 habitaciones independientes'],
+        ['Reducción IRPF (50%-90%)', 'Aplicable como vivienda habitual (art. 23.2 LIRPF)', 'Aplicable si son contratos LAU de vivienda habitual (no temporada/turístico)'],
+      ],
+    },
+    seoSections: [
+      {
+        heading: 'No mires solo el ingreso bruto por habitación',
+        body: 'Aunque alquilar 4 habitaciones a 390 € genera 1.560 € frente a 950 € en alquiler tradicional, debes descontar 150-220 €/mes en suministros e internet, mayor mantenimiento de mobiliario y un mes de vacancia media por rotación. Usa nuestra Calculadora de Rentabilidad en modo "Por habitaciones" para ver el cashflow neto real.',
+      },
+    ],
+    relatedLinks: [
+      { href: '/rentabilidad-alquiler/', label: 'Simular Tradicional vs Habitaciones en la Calculadora' },
+      { href: '/plantillas/excel-inversion-inmobiliaria/', label: 'Descargar Plantilla Excel de Control y 30 años' },
+    ],
+    faqs: [
+      {
+        q: '¿Qué tipo de piso funciona mejor para alquiler por habitaciones?',
+        a: 'Viviendas de 3 o 4 dormitorios reales (con buena iluminación y al menos 1,5-2 baños si hay 4 inquilinos) cerca de universidades, hospitales o nodos de transporte público.',
+      },
+    ],
+  },
+  {
+    id: 'comp-tools',
+    path: '/comparativas/mejores-herramientas-propietarios/',
+    calculator: 'comparison',
+    title: 'Mejores Herramientas para Propietarios e Inversores Inmobiliarios (2026) | PisoNeto',
+    description:
+      'Comparativa neutral de herramientas para propietarios e inversores en España: hojas de cálculo propias, calculadoras locales, gestores de cobros y software de cartera.',
+    h1: 'Herramientas para propietarios e inversores inmobiliarios en España',
+    lead:
+      'Comparativa práctica entre calculadoras online gratuitas, hojas de Excel/Google Sheets y plataformas de gestión de alquileres según el tamaño de tu cartera.',
+    comparisonTable: {
+      columns: ['Tipo de herramienta', 'Coste orientativo', 'Ideal para', 'Limitación principal'],
+      rows: [
+        ['Calculadoras web PisoNeto', '0 € (sin registro)', 'Filtrar operaciones, ITP por CCAA e IRPF en 1 minuto', 'Análisis operación por operación (no guarda base de datos)'],
+        ['Excel / Google Sheets especializado', 'Plantilla propia sin suscripción', '1 a 10 inmuebles: proyección 30 años y control mensual', 'Registro manual de recibos y gastos cada mes'],
+        ['Software SaaS de gestión patrimonial', '15 € - 60 €/mes', 'Carteras de +10 viviendas o gestión delegada', 'Coste recurrente mensual y curva de configuración'],
+        ['Portales de tasación automática (AVM)', 'Gratis / freemium', 'Estimar precio orientativo de mercado por zona', 'No sustituyen la tasación homologada ni analizan fiscalidad'],
+      ],
+    },
+    seoSections: [
+      {
+        heading: 'Flujo recomendado para el inversor particular (1 a 5 pisos)',
+        body: 'Para empezar no necesitas suscripciones mensuales de software: filtra oportunidades rápidamente en las calculadoras web gratuitas y lleva el análisis detallado a 30 años y el control anual de ingresos/gastos (de cara a la Renta) en una hoja de cálculo estructurada compatible con Excel y Google Sheets.',
+      },
+    ],
+    relatedLinks: [
+      { href: '/plantillas/excel-inversion-inmobiliaria/', label: 'Ver Plantilla Excel / Google Sheets de PisoNeto' },
+      { href: '/gastos-compra-vivienda/', label: 'Ir a Calculadora de Gastos e ITP' },
+    ],
+    faqs: [
+      {
+        q: '¿Por qué no incluir enlaces de afiliado ni promociones patrocinadas ahora mismo?',
+        a: 'PisoNeto publica estas guías con criterio estrictamente informativo y neutral en Fase 1, sin publicidad ni comisiones comerciales.',
+      },
+    ],
+  },
+  {
+    id: 'template',
+    path: '/plantillas/excel-inversion-inmobiliaria/',
+    calculator: 'template',
+    title: 'Plantilla Excel y Google Sheets Inversión Inmobiliaria España (.xlsx) | PisoNeto',
+    description:
+      'Descarga nuestra plantilla profesional sin macros (.xlsx, 5 pestañas con fórmulas vivas): gastos de compra por CCAA, rentabilidad neta e IRPF, cashflow a 30 años y control de alquileres.',
+    h1: 'Plantilla Excel / Google Sheets de Inversión Inmobiliaria en España',
+    lead:
+      'Archivo .xlsx nativo sin macros, 100% compatible con Microsoft Excel y Google Sheets: 5 pestañas conectadas con fórmulas vivas para analizar compras, simular 30 años y controlar cobros.',
+    faqs: [
+      {
+        q: '¿Funciona en Google Sheets y en Excel en español?',
+        a: 'Sí. El archivo .xlsx utiliza fórmulas estándar universales sin macros VBA ni funciones exclusivas modernas, por lo que tanto Microsoft Excel (en cualquier idioma) como Google Sheets traducen y calculan todas las pestañas automáticamente al abrirlo.',
+      },
+      {
+        q: '¿Qué incluye cada una de las 5 pestañas?',
+        a: '1) Resumen_Ejecutivo (KPIs y semáforo de la operación), 2) Gastos_Compra (tabla automática con las 17 CCAA + Ceuta y Melilla), 3) Analisis_Alquiler (tradicional o habitaciones + IRPF), 4) Proyeccion_30_Anos (cashflow, saldo hipotecario y patrimonio acumulado) y 5) Control_Alquileres (registro mensual de rentas y gastos deducibles).',
+      },
+    ],
+  },
+  {
+    id: 'about',
+    path: '/sobre-nosotros/',
+    calculator: 'static',
+    title: 'Sobre Nosotros y Metodología Fiscal | PisoNeto',
+    description:
+      'Conoce el proyecto PisoNeto: herramientas gratuitas, transparentes y locales en el navegador para analizar vivienda e inversión inmobiliaria en España.',
+    h1: 'Sobre PisoNeto y nuestra metodología',
+    lead:
+      'Calculadoras inmobiliarias independientes para el mercado español: rápidas, transparentes y sin registro obligatorio.',
+    seoSections: [
+      {
+        heading: 'Cómo funcionan nuestros cálculos',
+        body: 'Todo el código matemático de PisoNeto se ejecuta localmente en tu navegador. Aplicamos el sistema francés de amortización hipotecaria, los tramos progresivos oficiales del ITP/IVA/IGIC/IPSI/AJD por Comunidad Autónoma, la Ley 5/2019 de Crédito Inmobiliario para gastos hipotecarios y el artículo 23.2 de la Ley del IRPF (amortización del 3% y reducciones del 50%, 60%, 70% y 90%).',
+      },
+      {
+        heading: 'Transparencia y Fase 1 gratuita',
+        body: 'Actualmente PisoNeto opera en su edición gratuita de Fase 1: sin cuentas de usuario, sin anuncios publicitarios y sin enlaces de afiliación ni pagos activos. Las cifras son orientativas para planificación financiera y no sustituyen el asesoramiento de un asesor fiscal o notario.',
+      },
+    ],
+  },
+  {
+    id: 'privacy',
+    path: '/politica-de-privacidad/',
+    calculator: 'static',
+    title: 'Política de Privacidad | PisoNeto',
+    description:
+      'Política de privacidad de PisoNeto: cálculos 100% locales en tu navegador, ausencia de cookies publicitarias y uso mínimo de almacenamiento local para preferencias visuales.',
+    h1: 'Política de Privacidad',
+    lead:
+      'Tus datos financieros nunca salen de tu dispositivo: todas las simulaciones se calculan localmente en JavaScript dentro de tu propio navegador.',
+    seoSections: [
+      {
+        heading: '1. Cero recopilación de datos financieros personales',
+        body: 'PisoNeto no dispone de base de datos ni solicita registro. Los importes de compra, ingresos, ahorros o rentas que introduces en las calculadoras se procesan exclusivamente en la memoria de tu navegador y opcionalmente en los parámetros de la URL si decides pulsar "Copiar enlace con mis datos".',
+      },
+      {
+        heading: '2. Almacenamiento local y cookies',
+        body: 'Únicamente utilizamos una clave técnica en localStorage (pn_theme) para recordar si prefieres el modo claro o el modo oscuro. No instalamos cookies publicitarias, píxeles de seguimiento ni herramientas de perfilado comercial en Fase 1.',
+      },
+      {
+        heading: '3. Alojamiento estático y contacto',
+        body: 'Esta web estática se sirve a través de Cloudflare Pages, que puede registrar métricas técnicas estándar de red (como cabeceras HTTP agregadas para seguridad y protección DDoS). Para cualquier consulta puedes escribir a hola@pisoneto.com.',
+      },
+    ],
+  },
+];
+
+const EXISTING_CCAA_SLUGS = new Set(BASE_PAGES.filter((p) => p.defaultCcaa).map((p) => p.defaultCcaa));
+
+const GENERATED_CCAA_PAGES = SORTED_CCAA_ENTRIES.filter(([slug]) => !EXISTING_CCAA_SLUGS.has(slug)).map(
+  ([slug, info]) => {
+    const ajdStr = info.ajdRate.toString().replace('.', ',');
+    const redStr = info.itpReducedRate.toString().replace('.', ',');
+    return {
+      id: `ccaa-${slug}`,
+      path: `/comunidades/${slug}/`,
+      calculator: 'purchase',
+      defaultCcaa: slug,
+      title: `Calculadora ITP y Gastos de Compra en ${info.name} (2026) | PisoNeto`,
+      description: `Calcula el ITP (${info.itpDisplay}), tipo reducido (${redStr}%), ${info.newBuildTaxName} (${info.newBuildTaxRate}%) + AJD (${ajdStr}%) y gastos de notaría y registro en ${info.name}.`,
+      h1: `Gastos de compra e ITP en ${info.name}`,
+      lead: `Simula al instante los impuestos de compraventa de vivienda en ${info.name}: ITP ${info.itpDisplay} en segunda mano, ${info.newBuildTaxName} ${info.newBuildTaxRate}% + AJD ${ajdStr}% en obra nueva, notaría, registro y tasación.`,
+      seoSections: [
+        {
+          heading: `Fiscalidad de compraventa en ${info.name} (ITP, ${info.newBuildTaxName} y AJD)`,
+          body: `${info.notes} Además, existen supuestos bonificados: ${info.itpReducedNote}`,
+        },
+        {
+          heading: 'Valor de referencia de Catastro y gastos de escritura',
+          body: `En segunda mano, la base imponible del ITP en ${info.name} será el mayor importe entre el precio escriturado y el valor de referencia de Catastro. Los gastos de notaría, registro y gestoría de la escritura de hipoteca los asume el banco según la Ley 5/2019.`,
+        },
+      ],
+      faqs: [
+        {
+          q: `¿Cuánto se paga de ITP en ${info.name} en 2026?`,
+          a: `El tipo general de ITP en ${info.name} es ${info.itpDisplay} para vivienda de segunda mano, con un tipo reducido de referencia del ${redStr}% para colectivos o requisitos bonificados.`,
+        },
+        {
+          q: `¿Qué impuestos paga la obra nueva en ${info.name}?`,
+          a: `La vivienda nueva en ${info.name} tributa por ${info.newBuildTaxName} al ${info.newBuildTaxRate}% más Actos Jurídicos Documentados (AJD) al ${ajdStr}% sobre el precio de escritura.`,
+        },
+      ],
+    };
+  }
+);
+
+export const PAGES = [...BASE_PAGES, ...GENERATED_CCAA_PAGES];

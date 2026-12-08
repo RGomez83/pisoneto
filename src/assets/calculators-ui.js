@@ -1,0 +1,306 @@
+import { MORTGAGE_PRESETS, PURCHASE_PRESETS, RENTAL_PRESETS } from '../data/taxes.mjs';
+import { calculateMortgage, calculateMortgageEffort, calculatePurchaseCosts, calculateRentalYield } from '../lib/calculators.mjs';
+import { applyFormValues, buildShareUrl, formatEur, formatPctEs, initThemeAndNav, readFormValues, readQueryParams, renderBreakdownRows, setBarSegments, showToast } from './app.js';
+
+function syncPurchaseView() {
+  const form = document.getElementById('calc-form');
+  if (!form) return;
+  const values = readFormValues(form);
+  const res = calculatePurchaseCosts(values);
+
+  const ltvField = document.getElementById('mortgageLtvPct')?.closest('.field');
+  if (ltvField) ltvField.hidden = !values.hasMortgage;
+
+  document.getElementById('res-ccaa-badge').textContent = res.ccaaName;
+  document.getElementById('kpi-total-expenses').textContent = formatEur(res.totalPurchaseExpenses);
+  document.getElementById('kpi-expense-pct').textContent = `${formatPctEs(res.expensePctOverPrice)} sobre precio`;
+  document.getElementById('kpi-cash-required').textContent = formatEur(res.cashRequired);
+  document.getElementById('kpi-cash-sub').textContent = res.hasMortgage
+    ? `Entrada (${formatEur(res.downPayment)}) + gastos`
+    : 'Compra 100% al contado';
+  document.getElementById('kpi-total-cost').textContent = formatEur(res.totalAcquisitionCost);
+
+  setBarSegments('purchase-bar', [
+    { label: 'Entrada', value: res.downPayment, cls: 'c-price' },
+    { label: 'Impuestos', value: res.totalTaxes, cls: 'c-tax' },
+    { label: 'Formalización', value: res.totalFormalities, cls: 'c-fees' },
+    { label: 'Reforma y Agencia', value: res.renovationBudget + res.agencyFeeAmount, cls: 'c-reno' },
+  ]);
+
+  const rows = [
+    { label: `Base imponible fiscal${res.cadastralAdjustmentApplied ? ' (valor Catastro)' : ''}`, value: formatEur(res.taxBase) },
+    { label: `${res.primaryTaxName} (${formatPctEs(res.primaryEffectiveRate, 2)})`, value: formatEur(res.primaryTaxAmount) },
+  ];
+  if (res.ajdAmount > 0) {
+    rows.push({ label: `AJD Obra Nueva (${formatPctEs(res.ajdRateApplied, 2)})`, value: formatEur(res.ajdAmount) });
+  }
+  rows.push(
+    { label: 'Notaría compraventa (estimada)', value: formatEur(res.notaryCost) },
+    { label: 'Registro de la Propiedad (estimado)', value: formatEur(res.registryCost) },
+    { label: 'Gestoría compraventa', value: formatEur(res.gestoriaCost) }
+  );
+  if (res.hasMortgage) {
+    rows.push({ label: 'Tasación homologada hipoteca', value: formatEur(res.appraisalCost) });
+  }
+  if (res.agencyFeeAmount > 0) {
+    rows.push({ label: 'Honorarios agencia comprador (IVA incl.)', value: formatEur(res.agencyFeeAmount) });
+  }
+  rows.push(
+    { label: 'Total gastos e impuestos de compra', value: `${formatEur(res.totalPurchaseExpenses)} (${formatPctEs(res.expensePctOverPrice)})`, total: true },
+    { label: res.hasMortgage ? `Hipoteca (${res.mortgageLtvPct}%)` : 'Sin hipoteca', value: formatEur(res.mortgageAmount) },
+    { label: 'Ahorros totales necesarios (entrada + gastos + reforma)', value: formatEur(res.cashRequired), total: true, tone: 'positive' }
+  );
+
+  renderBreakdownRows('purchase-breakdown', rows);
+  const noteEl = document.getElementById('res-region-note');
+  if (noteEl) {
+    noteEl.textContent = `${res.ccaaName}: ${res.ccaaNotes} ${values.buyerProfile === 'reducido' ? `Perfil reducido aplicado: ${res.itpReducedNote}` : ''}`;
+  }
+
+  const transferBtn = document.getElementById('transfer-rental-btn');
+  if (transferBtn) {
+    const url = new URL('/rentabilidad-alquiler/', window.location.origin);
+    url.searchParams.set('purchasePrice', String(res.price));
+    url.searchParams.set('purchaseCosts', String(Math.round(res.totalPurchaseExpenses)));
+    url.searchParams.set('renovationCost', String(Math.round(res.renovationBudget)));
+    url.searchParams.set('hasMortgage', String(res.hasMortgage));
+    url.searchParams.set('mortgageAmount', String(Math.round(res.mortgageAmount)));
+    transferBtn.href = `${url.pathname}${url.search}`;
+  }
+}
+
+function syncRentalView() {
+  const form = document.getElementById('calc-form');
+  if (!form) return;
+  const values = readFormValues(form);
+  const isRooms = values.mode === 'habitaciones';
+
+  form.querySelectorAll('[data-mode-only]').forEach((el) => {
+    el.hidden = el.getAttribute('data-mode-only') !== values.mode;
+  });
+  form.querySelectorAll('[data-mortgage-field]').forEach((el) => {
+    el.hidden = !values.hasMortgage;
+  });
+
+  const res = calculateRentalYield(values);
+
+  document.getElementById('kpi-gross-yield').textContent = formatPctEs(res.grossYieldPct);
+  document.getElementById('kpi-gross-rent').textContent = `${formatEur(res.grossAnnualRent)}/año bruto`;
+  document.getElementById('kpi-net-pre').textContent = formatPctEs(res.netYieldPreTaxPct);
+  document.getElementById('kpi-noi').textContent = `NOI: ${formatEur(res.noiAnnual)}/año`;
+  document.getElementById('kpi-net-post').textContent = formatPctEs(res.netYieldPostTaxPct);
+  document.getElementById('kpi-irpf-tax').textContent = `IRPF: ${formatEur(res.annualIrpfTax)}/año`;
+  document.getElementById('kpi-roce').textContent = formatPctEs(res.roceCashOnCashPct);
+  document.getElementById('kpi-cashflow-mo').textContent = `${formatEur(res.cashflowPostTaxMonthly)}/mes neto`;
+
+  const badge = document.getElementById('res-rental-verdict');
+  if (badge) {
+    badge.className = 'pill';
+    if (res.netYieldPostTaxPct >= 5.5 && res.cashflowPostTaxMonthly >= 0) {
+      badge.classList.add('is-good');
+      badge.textContent = isRooms ? 'Alta rentabilidad (Habitaciones)' : 'Operación atractiva';
+    } else if (res.cashflowPostTaxMonthly < 0) {
+      badge.classList.add('is-bad');
+      badge.textContent = 'Cashflow mensual negativo';
+    } else {
+      badge.classList.add('is-warn');
+      badge.textContent = 'Rentabilidad moderada';
+    }
+  }
+
+  setBarSegments('rental-bar', [
+    { label: 'Cashflow neto', value: Math.max(0, res.cashflowPostTaxAnnual), cls: 'c-profit' },
+    { label: 'Cuota hipoteca', value: res.annualMortgage, cls: 'c-fees' },
+    { label: 'Gastos OPEX', value: res.totalOpexAnnual, cls: 'c-tax' },
+    { label: 'IRPF', value: res.annualIrpfTax, cls: 'c-reno' },
+  ]);
+
+  renderBreakdownRows('rental-breakdown', [
+    { label: 'Inversión total (compra + gastos + reforma)', value: formatEur(res.totalInvestment) },
+    { label: 'Capital propio aportado', value: formatEur(res.ownCapitalInvested) },
+    { label: `Ingresos efectivos (${res.occupancyMonths} meses)`, value: `${formatEur(res.effectiveAnnualRent)}/año` },
+    { label: 'Gastos anuales (OPEX: comunidad, IBI, seguros, mant.)', value: `-${formatEur(res.totalOpexAnnual)}/año` },
+    { label: 'NOI (Beneficio operativo antes de deuda e IRPF)', value: `${formatEur(res.noiAnnual)}/año`, total: true },
+    { label: res.hasMortgage ? `Cuota hipoteca (${formatEur(res.monthlyMortgage)}/mes)` : 'Sin hipoteca', value: `-${formatEur(res.annualMortgage)}/año` },
+    { label: 'Amortización fiscal 3% construcción (deducible)', value: `${formatEur(res.annualFiscalAmortization)}/año` },
+    { label: `Base imponible IRPF tras reducción (${values.irpfReductionPct}%)`, value: `${formatEur(res.taxableBaseIrpf)}/año` },
+    { label: `IRPF estimado (${values.irpfMarginalRate}%)`, value: `-${formatEur(res.annualIrpfTax)}/año` },
+    {
+      label: 'Cashflow neto anual después de impuestos',
+      value: `${formatEur(res.cashflowPostTaxAnnual)}/año (${formatEur(res.cashflowPostTaxMonthly)}/mes)`,
+      total: true,
+      tone: res.cashflowPostTaxAnnual >= 0 ? 'positive' : 'negative',
+    },
+  ]);
+}
+
+function syncMortgageView() {
+  const form = document.getElementById('calc-form');
+  if (!form) return;
+  const values = readFormValues(form);
+
+  form.querySelectorAll('[data-mortgage-type]').forEach((el) => {
+    const allowed = el.getAttribute('data-mortgage-type').split(',');
+    el.hidden = !allowed.includes(values.type);
+  });
+
+  const res = calculateMortgage(values);
+
+  document.getElementById('res-ltv-badge').textContent = `LTV ${formatPctEs(res.ltvPct, 0)}`;
+  document.getElementById('kpi-quota-label').textContent =
+    res.type === 'mixta' ? `Cuota tramo fijo (${res.fixedYears} años)` : 'Cuota mensual';
+  document.getElementById('kpi-phase1').textContent = formatEur(res.phase1MonthlyPayment, true);
+  document.getElementById('kpi-phase2').textContent =
+    res.type === 'mixta'
+      ? `Tramo variable est.: ${formatEur(res.phase2MonthlyPayment, true)}/mes`
+      : res.type === 'variable'
+        ? `TIN aplicado: ${formatPctEs(res.variableRate, 2)}`
+        : `TIN fijo: ${formatPctEs(res.fixedRate, 2)}`;
+
+  document.getElementById('kpi-total-interest').textContent = formatEur(res.totalInterest);
+  document.getElementById('kpi-total-paid').textContent = `Total pagado: ${formatEur(res.totalPaid)}`;
+  document.getElementById('kpi-interest-saved').textContent = formatEur(res.interestSaved);
+  const yrsSaved = Math.floor(res.monthsSaved / 12);
+  const remMo = res.monthsSaved % 12;
+  document.getElementById('kpi-months-saved').textContent =
+    res.monthsSaved > 0 ? `${yrsSaved} años y ${remMo} meses menos` : 'Añade amortización extra para ver ahorro';
+
+  setBarSegments('mortgage-bar', [
+    { label: 'Capital', value: res.loanAmount, cls: 'c-price' },
+    { label: 'Intereses', value: res.totalInterest, cls: 'c-tax' },
+  ]);
+
+  const tbody = document.getElementById('mortgage-schedule-body');
+  if (tbody) {
+    tbody.innerHTML = res.annualSchedule
+      .map(
+        (row) => `
+      <tr>
+        <td class="tabular">Año ${row.year}</td>
+        <td class="tabular">${formatEur(row.annualPayment)}</td>
+        <td class="tabular">${formatEur(row.interestPaid)}</td>
+        <td class="tabular">${formatEur(row.principalPaid)}</td>
+        <td class="tabular"><strong>${formatEur(row.endingBalance)}</strong></td>
+      </tr>`
+      )
+      .join('');
+  }
+}
+
+function syncEffortView() {
+  const form = document.getElementById('calc-form');
+  if (!form) return;
+  const values = readFormValues(form);
+  const res = calculateMortgageEffort(values);
+
+  document.getElementById('kpi-max-price').textContent = formatEur(res.recommendedMaxPrice);
+  document.getElementById('kpi-est-quota').textContent = `Cuota est.: ${formatEur(res.estimatedMonthlyPayment)}/mes (${formatPctEs(res.debtRatioPct)})`;
+  document.getElementById('kpi-by-income').textContent = formatEur(res.maxPriceByIncome);
+  document.getElementById('kpi-max-quota').textContent = `Cuota máx.: ${formatEur(res.maxMonthlyQuota)}/mes`;
+  document.getElementById('kpi-by-savings').textContent = formatEur(res.maxPriceBySavings);
+  document.getElementById('kpi-savings-gap').textContent =
+    res.extraSavingsForIncomeCeiling > 0
+      ? `Faltan ${formatEur(res.extraSavingsForIncomeCeiling)} para igualar ingresos`
+      : 'Tus ahorros cubren tu techo de ingresos';
+
+  const badge = document.getElementById('res-limiting-badge');
+  if (badge) {
+    badge.className = 'pill';
+    if (res.limitingFactor === 'ahorros') {
+      badge.classList.add('is-warn');
+      badge.textContent = 'Limitado por ahorros';
+    } else if (res.limitingFactor === 'ingresos') {
+      badge.classList.add('is-primary');
+      badge.textContent = 'Limitado por ingresos';
+    } else {
+      badge.classList.add('is-good');
+      badge.textContent = 'Ingresos y ahorros equilibrados';
+    }
+  }
+
+  renderBreakdownRows('effort-breakdown', [
+    { label: `Comunidad Autónoma (${res.ccaaName})`, value: res.propertyType === 'obra-nueva' ? 'Obra nueva' : 'Segunda mano' },
+    { label: `Hipoteca recomendada (${res.maxLtvPct}% LTV)`, value: formatEur(res.recommendedMortgage) },
+    { label: `Entrada (${100 - res.maxLtvPct}% del precio)`, value: formatEur(res.recommendedDownPayment) },
+    { label: 'Impuestos y gastos de compra estimados', value: formatEur(res.recommendedPurchaseCosts) },
+    { label: 'Total ahorros requeridos para esa compra', value: formatEur(res.recommendedCashRequired), total: true, tone: 'positive' },
+  ]);
+}
+
+function bindCalculator(calcType) {
+  const form = document.getElementById('calc-form');
+  if (!form) return;
+
+  const presetsMap =
+    calcType === 'purchase' ? PURCHASE_PRESETS : calcType === 'rental' ? RENTAL_PRESETS : calcType === 'mortgage' ? MORTGAGE_PRESETS : null;
+
+  const syncFn =
+    calcType === 'purchase'
+      ? syncPurchaseView
+      : calcType === 'rental'
+        ? syncRentalView
+        : calcType === 'mortgage'
+          ? syncMortgageView
+          : syncEffortView;
+
+  const defaultValues = readFormValues(form);
+  const queryValues = readQueryParams();
+  if (Object.keys(queryValues).length > 0) {
+    applyFormValues(form, queryValues);
+  }
+
+  const defaultCcaa = document.body.getAttribute('data-default-ccaa');
+  if (defaultCcaa && !queryValues.ccaa) {
+    applyFormValues(form, { ccaa: defaultCcaa });
+  }
+
+  form.addEventListener('input', syncFn);
+  form.addEventListener('change', syncFn);
+
+  document.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!presetsMap) return;
+      const key = btn.getAttribute('data-preset');
+      const preset = presetsMap[key];
+      if (!preset) return;
+      document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('is-selected'));
+      btn.classList.add('is-selected');
+      applyFormValues(form, preset);
+      syncFn();
+    });
+  });
+
+  const resetBtn = document.getElementById('reset-btn');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      applyFormValues(form, defaultValues);
+      document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('is-selected'));
+      syncFn();
+      showToast('Valores restablecidos');
+    });
+  }
+
+  const copyBtn = document.getElementById('copy-link-btn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      const shareUrl = buildShareUrl(readFormValues(form));
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('Enlace con tus datos copiado');
+      } catch (err) {
+        window.history.replaceState(null, '', shareUrl);
+        showToast('URL actualizada en la barra de direcciones');
+      }
+    });
+  }
+
+  syncFn();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initThemeAndNav();
+  const calcType = document.body.getAttribute('data-calculator');
+  if (['purchase', 'rental', 'mortgage', 'effort'].includes(calcType)) {
+    bindCalculator(calcType);
+  }
+});
