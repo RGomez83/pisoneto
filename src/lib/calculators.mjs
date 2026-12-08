@@ -257,6 +257,54 @@ export function calculateRentalYield(input = {}) {
   const roceCashOnCashPct = ownCapitalInvested > 0 ? round2((cashflowPostTaxAnnual / ownCapitalInvested) * 100) : 0;
   const paybackYears = noiAnnual > 0 ? round2(totalInvestment / noiAnnual) : 0;
 
+  // Max offer price to hit target pre-tax net yield (keeps expense ratio over price constant)
+  const targetNetYieldPct = Math.min(20, Math.max(0.5, num(input.targetNetYieldPct, 6.0)));
+  const expenseRatio = purchasePrice > 0 ? purchaseCosts / purchasePrice : 0.1;
+  const totalInvCeiling = noiAnnual > 0 ? noiAnnual / (targetNetYieldPct / 100) : 0;
+  const maxOfferPrice = round2(Math.max(0, (totalInvCeiling - renovationCost) / (1 + expenseRatio)));
+  const offerGap = round2(purchasePrice - maxOfferPrice);
+
+  // Transparent dual IRPF comparison (0% seasonal/unreduced vs 50% habitual LAU)
+  const taxableAt0 = netYieldBeforeReduction > 0 ? round2(netYieldBeforeReduction) : 0;
+  const irpfAt0 = round2(taxableAt0 * (irpfMarginalRate / 100));
+  const cashflowMonthlyAt0 = round2((cashflowPreTaxAnnual - irpfAt0) / 12);
+  const netYieldPostAt0 = totalInvestment > 0 ? round2(((noiAnnual - irpfAt0) / totalInvestment) * 100) : 0;
+
+  const taxableAt50 = netYieldBeforeReduction > 0 ? round2(netYieldBeforeReduction * 0.5) : 0;
+  const irpfAt50 = round2(taxableAt50 * (irpfMarginalRate / 100));
+  const cashflowMonthlyAt50 = round2((cashflowPreTaxAnnual - irpfAt50) / 12);
+  const netYieldPostAt50 = totalInvestment > 0 ? round2(((noiAnnual - irpfAt50) / totalInvestment) * 100) : 0;
+
+  const roomsIrpfComparison = {
+    irpfAt0,
+    cashflowMonthlyAt0,
+    netYieldPostAt0,
+    irpfAt50,
+    cashflowMonthlyAt50,
+    netYieldPostAt50,
+  };
+
+  let stressTest = null;
+  if (!input._skipAux) {
+    const plus1 = calculateRentalYield({ ...input, mortgageTin: mortgageTin + 1.0, _skipAux: true });
+    const minus1Mo = calculateRentalYield({
+      ...input,
+      occupancyMonths: Math.max(0, occupancyMonths - 1.0),
+      _skipAux: true,
+    });
+    const combined = calculateRentalYield({
+      ...input,
+      mortgageTin: mortgageTin + 1.0,
+      occupancyMonths: Math.max(0, occupancyMonths - 1.0),
+      _skipAux: true,
+    });
+    stressTest = {
+      ratePlus1Pct: plus1.cashflowPostTaxMonthly,
+      minus1Month: minus1Mo.cashflowPostTaxMonthly,
+      combined: combined.cashflowPostTaxMonthly,
+    };
+  }
+
   return {
     mode,
     purchasePrice: round2(purchasePrice),
@@ -297,6 +345,11 @@ export function calculateRentalYield(input = {}) {
     netYieldPostTaxPct,
     roceCashOnCashPct,
     paybackYears,
+    targetNetYieldPct,
+    maxOfferPrice,
+    offerGap,
+    roomsIrpfComparison,
+    stressTest,
   };
 }
 

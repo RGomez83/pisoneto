@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { SORTED_CCAA_ENTRIES } from '../src/data/taxes.mjs';
 
 const XLSX_PATH = path.resolve('templates/PisoNeto-Analisis-Inversion-Inmobiliaria-ES.xlsx');
 
@@ -134,4 +135,35 @@ test('XLSX ZIP structure, OOXML parts, styles, sharedStrings, and formulas are v
     }
   }
   assert.ok(formulaCount > 350, `Expected 350+ workbook formulas, found ${formulaCount}`);
+});
+
+test('Excel Gastos_Compra CCAA lookup table matches SORTED_CCAA_ENTRIES (web-Excel parity)', () => {
+  const buf = fs.readFileSync(XLSX_PATH);
+  const entries = readZipEntries(buf);
+  const sstXml = entries.get('xl/sharedStrings.xml');
+  const sheet2Xml = entries.get('xl/worksheets/sheet2.xml');
+
+  const sharedStrings = [...sstXml.matchAll(/<si><t[^>]*>([\s\S]*?)<\/t><\/si>/g)].map((m) =>
+    m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+  );
+
+  for (let idx = 0; idx < SORTED_CCAA_ENTRIES.length; idx++) {
+    const [, info] = SORTED_CCAA_ENTRIES[idx];
+    const r = 5 + idx;
+
+    const nameMatch = sheet2Xml.match(new RegExp(`<c r="D${r}" t="s"[^>]*><v>(\\d+)</v></c>`));
+    assert.ok(nameMatch, `Missing CCAA name cell D${r}`);
+    assert.equal(sharedStrings[Number(nameMatch[1])], info.name);
+
+    const itpMatch = sheet2Xml.match(new RegExp(`<c r="E${r}"[^>]*><v>([^<]+)</v></c>`));
+    const redMatch = sheet2Xml.match(new RegExp(`<c r="F${r}"[^>]*><v>([^<]+)</v></c>`));
+    const newMatch = sheet2Xml.match(new RegExp(`<c r="G${r}"[^>]*><v>([^<]+)</v></c>`));
+    const ajdMatch = sheet2Xml.match(new RegExp(`<c r="H${r}"[^>]*><v>([^<]+)</v></c>`));
+
+    assert.ok(itpMatch && redMatch && newMatch && ajdMatch, `Missing tax rate cells on row ${r} (${info.name})`);
+    assert.ok(Math.abs(Number(itpMatch[1]) - info.itpBrackets[0].rate / 100) < 1e-6, `ITP mismatch for ${info.name}`);
+    assert.ok(Math.abs(Number(redMatch[1]) - info.itpReducedRate / 100) < 1e-6, `ITP reduced mismatch for ${info.name}`);
+    assert.ok(Math.abs(Number(newMatch[1]) - info.newBuildTaxRate / 100) < 1e-6, `New build tax mismatch for ${info.name}`);
+    assert.ok(Math.abs(Number(ajdMatch[1]) - info.ajdRate / 100) < 1e-6, `AJD mismatch for ${info.name}`);
+  }
 });

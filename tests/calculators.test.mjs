@@ -186,3 +186,67 @@ test('Mortgage effort calculator correctly identifies savings vs income ceiling 
   assert.equal(lowIncomeHighSavings.limitingFactor, 'ingresos');
   assert.equal(lowIncomeHighSavings.maxMonthlyQuota, 500);
 });
+
+test('Comunidad Valenciana 2026 rules apply 9% ITP (11% > 1M) and 1.4% AJD', () => {
+  const val220 = calculatePurchaseCosts({
+    ccaa: 'comunidad-valenciana',
+    propertyType: 'segunda-mano',
+    price: 220000,
+    hasMortgage: true,
+  });
+  assert.equal(val220.primaryTaxName, 'ITP');
+  assert.equal(val220.primaryEffectiveRate, 9);
+  assert.equal(val220.primaryTaxAmount, 19800);
+
+  const val1200 = calculatePurchaseCosts({
+    ccaa: 'comunidad-valenciana',
+    propertyType: 'segunda-mano',
+    price: 1200000,
+    hasMortgage: false,
+  });
+  assert.equal(val1200.primaryTaxAmount, 112000);
+
+  const valNew = calculatePurchaseCosts({
+    ccaa: 'comunidad-valenciana',
+    propertyType: 'obra-nueva',
+    price: 200000,
+    hasMortgage: true,
+  });
+  assert.equal(valNew.primaryTaxAmount, 20000);
+  assert.equal(valNew.ajdRateApplied, 1.4);
+  assert.equal(valNew.ajdAmount, 2800);
+});
+
+test('Rental yield computes maxOfferPrice, dual IRPF comparison (0% vs 50%), and stressTest', () => {
+  const res = calculateRentalYield({
+    mode: 'habitaciones',
+    purchasePrice: 185000,
+    purchaseCosts: 20500,
+    renovationCost: 12000,
+    rooms: 4,
+    rentPerRoom: 390,
+    occupancyMonths: 11,
+    communityMonthly: 65,
+    ibiAnnual: 480,
+    homeInsuranceAnnual: 300,
+    defaultInsurancePct: 0,
+    maintenancePct: 6,
+    utilitiesMonthly: 180,
+    otherAnnual: 250,
+    hasMortgage: true,
+    mortgageAmount: 148000,
+    mortgageTin: 3.1,
+    mortgageYears: 25,
+    irpfMarginalRate: 30,
+    irpfReductionPct: 0,
+    buildingValueRatio: 70,
+    targetNetYieldPct: 6,
+  });
+
+  assert.ok(res.maxOfferPrice > 0);
+  assert.equal(Math.round((res.purchasePrice - res.maxOfferPrice) * 100) / 100, res.offerGap);
+  assert.ok(res.roomsIrpfComparison.cashflowMonthlyAt50 > res.roomsIrpfComparison.cashflowMonthlyAt0);
+  assert.ok(res.stressTest.ratePlus1Pct < res.cashflowPostTaxMonthly);
+  assert.ok(res.stressTest.minus1Month < res.cashflowPostTaxMonthly);
+  assert.ok(res.stressTest.combined < res.stressTest.ratePlus1Pct);
+});

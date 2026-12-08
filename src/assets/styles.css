@@ -838,6 +838,98 @@ h3 {
   border-radius: var(--radius-sm);
 }
 
+.callout-box {
+  margin-top: 0.95rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--border));
+  background: var(--amber-soft);
+}
+
+.callout-box.is-neutral {
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+
+.callout-box h3 {
+  font-size: 0.94rem;
+  margin: 0 0 0.3rem;
+}
+
+.callout-box p {
+  margin: 0 0 0.65rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.callout-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.callout-grid.three-cols {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.callout-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0.55rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.callout-stat span {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.callout-stat strong {
+  font-size: 0.9rem;
+}
+
+.excel-cta-banner {
+  margin-top: 1rem;
+  padding: 0.95rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--emerald) 35%, var(--border));
+  background: var(--emerald-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.excel-cta-banner strong {
+  display: block;
+  font-size: 0.94rem;
+  margin-bottom: 0.2rem;
+}
+
+.excel-cta-banner p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.cta-row.compact {
+  margin-top: 0;
+}
+
+.example-table {
+  margin-top: 0.85rem;
+}
+
+.source-list {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+
 /* Tables */
 .table-scroll {
   overflow-x: auto;
@@ -1078,7 +1170,9 @@ h3 {
 
 @media (max-width: 560px) {
   .field-grid,
-  .kpi-grid.four-cols {
+  .kpi-grid.four-cols,
+  .callout-grid,
+  .callout-grid.three-cols {
     grid-template-columns: 1fr;
   }
 }

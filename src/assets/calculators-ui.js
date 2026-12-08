@@ -132,6 +132,48 @@ function syncRentalView() {
       tone: res.cashflowPostTaxAnnual >= 0 ? 'positive' : 'negative',
     },
   ]);
+
+  const roomsBox = document.getElementById('rooms-irpf-box');
+  if (roomsBox) {
+    roomsBox.hidden = !isRooms;
+    if (isRooms && res.roomsIrpfComparison) {
+      const cmp = res.roomsIrpfComparison;
+      roomsBox.innerHTML = `
+        <h3>Alquiler por habitaciones: impacto de la reducción IRPF</h3>
+        <p>En habitaciones solo aplica la reducción del 50% si son contratos de vivienda habitual bajo LAU (no temporada). Compara ambos escenarios:</p>
+        <div class="callout-grid">
+          <div class="callout-stat">
+            <span>Sin reducción (0% · temporada)</span>
+            <strong class="tabular">${formatEur(cmp.cashflowMonthlyAt0)}/mes · ${formatPctEs(cmp.netYieldPostAt0)} neta</strong>
+          </div>
+          <div class="callout-stat">
+            <span>Con reducción (50% · habitual LAU)</span>
+            <strong class="tabular">${formatEur(cmp.cashflowMonthlyAt50)}/mes · ${formatPctEs(cmp.netYieldPostAt50)} neta</strong>
+          </div>
+        </div>`;
+    }
+  }
+
+  const offerBox = document.getElementById('offer-stress-box');
+  if (offerBox) {
+    const gapText =
+      res.offerGap > 0
+        ? `Necesitas negociar <strong>-${formatEur(res.offerGap)}</strong> respecto al precio actual`
+        : 'El precio actual ya cumple tu rentabilidad objetivo';
+    const stress = res.stressTest;
+    offerBox.innerHTML = `
+      <h3>Precio máximo de oferta y test de estrés</h3>
+      <p>Para lograr un <strong>${formatPctEs(res.targetNetYieldPct)}</strong> neto antes de IRPF con esta renta y gastos, tu precio máximo de compra es <strong class="tabular">${formatEur(res.maxOfferPrice)}</strong> (${gapText}).</p>
+      ${
+        stress
+          ? `<div class="callout-grid three-cols">
+              <div class="callout-stat"><span>Hipoteca +1,0% TIN</span><strong class="tabular">${formatEur(stress.ratePlus1Pct)}/mes</strong></div>
+              <div class="callout-stat"><span>1 mes extra vacío/año</span><strong class="tabular">${formatEur(stress.minus1Month)}/mes</strong></div>
+              <div class="callout-stat"><span>Ambos a la vez</span><strong class="tabular">${formatEur(stress.combined)}/mes</strong></div>
+            </div>`
+          : ''
+      }`;
+  }
 }
 
 function syncMortgageView() {

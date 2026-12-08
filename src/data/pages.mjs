@@ -10,7 +10,7 @@ const BASE_PAGES = [
       'Calcula gratis tus gastos de compra (ITP, IVA y AJD en las 17 CCAA, Ceuta y Melilla), rentabilidad neta de alquiler tradicional o por habitaciones con IRPF, cuota hipotecaria y esfuerzo máximo.',
     h1: 'Calculadoras de inversión inmobiliaria y vivienda en España',
     lead:
-      'Calcula en segundos el ITP/IVA exacto por Comunidad Autónoma, la rentabilidad neta real tras IRPF, tu cuota hipotecaria con amortizaciones y la entrada que necesitas sin registrarte.',
+      'Calcula en segundos una estimación desglosada de ITP/IVA por Comunidad Autónoma, la rentabilidad neta real tras IRPF, tu cuota hipotecaria con amortizaciones y la entrada que necesitas sin registrarte.',
     faqs: [
       {
         q: '¿Son gratuitas las calculadoras de PisoNeto?',
@@ -36,6 +36,20 @@ const BASE_PAGES = [
     h1: 'Calculadora de Gastos de Compra e Impuestos (ITP / IVA / AJD)',
     lead:
       'Desglosa impuestos autonómicos, valor de referencia de Catastro, notaría, registro, gestoría y tasación en las 17 Comunidades Autónomas, Ceuta y Melilla.',
+    workedExample: {
+      heading: 'Caso práctico comparado: piso de segunda mano de 220.000 € (sin tipo reducido)',
+      intro: 'Un mismo piso de 220.000 € con hipoteca al 80% cambia miles de euros en efectivo necesario según la Comunidad Autónoma:',
+      rows: [
+        { label: 'Madrid (ITP 6% + notaría/registro/gestoría/tasación)', value: '15.502 € gastos (7,0%)' },
+        { label: 'Comunidad Valenciana (ITP 9% desde 01/06/2026 + formalidades)', value: '22.102 € gastos (10,0%)' },
+        { label: 'Cataluña (ITP 10% primer tramo + formalidades)', value: '24.302 € gastos (11,1%)', total: true },
+      ],
+      note: 'Si el valor de referencia de Catastro supera el precio escriturado, la base imponible del ITP sube automáticamente al valor catastral de referencia.',
+    },
+    officialSources: [
+      { label: 'BOE — Ley 5/2019, de Crédito Inmobiliario (reparto de gastos hipotecarios)', url: 'https://www.boe.es/buscar/act.php?id=BOE-A-2019-3814' },
+      { label: 'Agencia Tributaria — Valor de referencia y normativa ITPAJD', url: 'https://sede.agenciatributaria.gob.es/' },
+    ],
     seoSections: [
       {
         heading: 'Segunda mano (ITP) vs Obra nueva (IVA / IGIC / IPSI + AJD)',
@@ -49,7 +63,7 @@ const BASE_PAGES = [
     faqs: [
       {
         q: '¿Qué porcentaje extra necesito ahorrar además del 20% de entrada?',
-        a: 'Como regla general en España necesitas entre un 8% y un 12% adicional sobre el precio de compraventa para cubrir ITP o IVA+AJD, notaría, registro, gestoría y tasación. En comunidades con ITP bajo (Madrid 6%) ronda el 7,5%-8%, mientras que en Cataluña o C. Valenciana (10%) supera el 11,5%.',
+        a: 'Como regla general en España necesitas entre un 7% y un 12% adicional sobre el precio de compraventa para cubrir ITP o IVA+AJD, notaría, registro, gestoría y tasación. En comunidades con ITP bajo (Madrid 6%) ronda el 7%, en Comunidad Valenciana (9% desde junio 2026) ~10%, y en Cataluña (10%) ~11%.',
       },
       {
         q: '¿Qué ocurre si el valor de referencia de Catastro es superior al precio de compra?',
@@ -71,6 +85,20 @@ const BASE_PAGES = [
     h1: 'Calculadora de Rentabilidad de Alquiler (Tradicional y Habitaciones)',
     lead:
       'Compara alquiler tradicional frente a alquiler por habitaciones con gastos reales (OPEX), hipoteca, amortización del 3% del inmueble y reducciones de IRPF vigentes en España.',
+    workedExample: {
+      heading: 'Caso práctico: piso de 165.000 € (+18.500 € gastos + 6.000 € reforma)',
+      intro: 'Comparativa orientativa entre alquiler tradicional (900 €/mes) y por habitaciones (4 × 390 €/mes, 11 meses ocupados, marginal 30%):',
+      rows: [
+        { label: 'Tradicional (900 €/mes · 11,5 meses · reducción 50% LAU)', value: '4,2% neta post-IRPF · 44 €/mes' },
+        { label: 'Por habitaciones (1.560 €/mes · 0% temporada, sin reducción)', value: '5,1% neta post-IRPF · 230 €/mes' },
+        { label: 'Por habitaciones (1.560 €/mes · 50% si vivienda habitual LAU)', value: '5,4% neta post-IRPF · 267 €/mes', total: true },
+      ],
+      note: 'La amortización fiscal del 3% anual en IRPF se calcula sobre el mayor valor entre el coste de adquisición satisfecho y el valor catastral de la construcción (excluido el valor del suelo).',
+    },
+    officialSources: [
+      { label: 'AEAT — Reducción por arrendamiento de vivienda (art. 23.2 LIRPF: 50%, 60%, 70%, 90%)', url: 'https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-ayuda-presentacion/irpf-2025/7-cumplimentacion-irpf/7_3-rendimientos-derivados-inmuebles/7_3_1-rendimientos-capital-inmobiliario/7_3_1_4-reduccion-arrendamiento-viviendas.html' },
+      { label: 'AEAT — Cantidades destinadas a la amortización (regla del 3%)', url: 'https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025/c04-rendimientos-capital-inmobiliario/gastos-deducibles/cantidades-destinadas-amortizacion.html' },
+    ],
     seoSections: [
       {
         heading: 'Diferencia entre rentabilidad bruta, neta y ROCE (Cash-on-Cash)',
@@ -78,7 +106,7 @@ const BASE_PAGES = [
       },
       {
         heading: 'Amortización fiscal del 3% y reducciones de IRPF (50%, 60%, 70% y 90%)',
-        body: 'En rendimientos del capital inmobiliario puedes deducir gastos de conservación, IBI, comunidad, seguros, intereses de hipoteca y un 3% anual del mayor valor entre coste de adquisición y valor catastral de la construcción (excluido el suelo). Sobre el rendimiento neto positivo se aplica la reducción del 50% general (contratos desde mayo de 2023), 60% por rehabilitación o contrato previo, 70% a jóvenes en zona tensionada o 90% por rebaja ≥5% en zona tensionada.',
+        body: 'En rendimientos del capital inmobiliario puedes deducir gastos de conservación, IBI, comunidad, seguros, intereses de hipoteca y un 3% anual del mayor valor entre coste de adquisición y valor catastral de la construcción (excluido el suelo). Sobre el rendimiento neto positivo se aplica la reducción del 50% general (contratos desde mayo de 2023), 60% por rehabilitación o contrato previo, 70% a jóvenes en zona tensionada o 90% por rebaja superior al 5% (> 5%) en zona tensionada.',
       },
     ],
     faqs: [
@@ -146,7 +174,7 @@ const BASE_PAGES = [
       },
       {
         q: '¿Por qué influye tanto la Comunidad Autónoma en el precio máximo?',
-        a: 'Con 60.000 € ahorrados y una financiación del 80%, en Madrid (ITP 6%) necesitas ~27,5% del precio en ahorros totales, mientras que en Cataluña o C. Valenciana (ITP 10%) necesitas ~31,5%, reduciendo sensiblemente el precio máximo accesible.',
+        a: 'Con 60.000 € ahorrados y una financiación del 80%, en Madrid (ITP 6%) necesitas ~27% del precio en ahorros totales, mientras que en Cataluña (ITP 10%) necesitas ~31%, reduciendo sensiblemente el precio máximo accesible.',
       },
     ],
   },
@@ -161,6 +189,19 @@ const BASE_PAGES = [
     h1: 'Gastos de compra e ITP en Cataluña',
     lead:
       'Simula al instante el Impuesto de Transmisiones Patrimoniales progresivo en Cataluña (10% hasta 600.000 € y tramos superiores), tipo reducido del 5% o IVA + AJD del 1,5% en obra nueva.',
+    workedExample: {
+      heading: 'Caso práctico en Cataluña: tramos progresivos y valor de referencia Catastro',
+      intro: 'Ejemplo real de cómo tributa la segunda mano cuando el valor de referencia catastral supera el precio pactado (650.000 € precio, 700.000 € valor Catastro):',
+      rows: [
+        { label: 'Primer tramo hasta 600.000 € (al 10%)', value: '60.000 €' },
+        { label: 'Segundo tramo de 600.000 € a 700.000 € (100.000 € al 11%)', value: '11.000 €' },
+        { label: 'ITP total devengado (10,14% efectivo)', value: '71.000 €', total: true },
+      ],
+      note: 'Los tipos reducidos (ej. 5% jóvenes ≤35 años) exigen cumplir límites de base imponible de IRPF y destino a vivienda habitual; usa la opción de tipo reducido solo como simulación orientativa.',
+    },
+    officialSources: [
+      { label: 'Agència Tributària de Catalunya (ATC) — Tarifas y tipos TPO / AJD vigentes', url: 'https://atc.gencat.cat/es/tributs/itpajd/tpo/tarifes-tipus/' },
+    ],
     seoSections: [
       {
         heading: 'Tramos del ITP y tipos bonificados en Cataluña',
@@ -189,6 +230,19 @@ const BASE_PAGES = [
     h1: 'Gastos de compra e ITP en Madrid',
     lead:
       'Simula tus impuestos de compraventa en Madrid: ITP general del 6%, obra nueva con IVA 10% + AJD 0,75% y desglose completo de notaría, registro y tasación.',
+    workedExample: {
+      heading: 'Caso práctico en Madrid: segunda mano de 280.000 € con hipoteca al 80%',
+      intro: 'Desglose orientativo de costes para una compra estándar a tipo general del 6% en la Comunidad de Madrid:',
+      rows: [
+        { label: 'ITP Comunidad de Madrid (6,00%)', value: '16.800 €' },
+        { label: 'Notaría, Registro, Gestoría y Tasación (est.)', value: '2.498 €' },
+        { label: 'Entrada (20% no financiado) + gastos totales', value: '75.298 € en ahorros', total: true },
+      ],
+      note: 'Si es vivienda habitual y su valor no supera 250.000 €, la Comunidad de Madrid contempla una bonificación del 10% sobre la cuota del ITP.',
+    },
+    officialSources: [
+      { label: 'Comunidad de Madrid — Portal del Contribuyente (ITPAJD)', url: 'https://www.comunidad.madrid/servicios/atencion-contribuyente/itp-ajd' },
+    ],
     seoSections: [
       {
         heading: 'Fiscalidad de la compraventa en Madrid: uno de los ITP más bajos',
@@ -233,20 +287,33 @@ const BASE_PAGES = [
     defaultCcaa: 'comunidad-valenciana',
     title: 'Calculadora ITP y Gastos de Compra en Comunidad Valenciana (2026) | PisoNeto',
     description:
-      'Calcula el ITP en la Comunidad Valenciana (10% hasta 1M € y 11% superior, tipos reducidos 6%-8% para jóvenes), IVA + AJD del 1,5% en obra nueva y gastos reales.',
+      'Calcula el ITP en la Comunidad Valenciana (9% hasta 1M € desde junio 2026 y 11% superior, tipos reducidos 6%-8%), IVA + AJD del 1,4% en obra nueva y gastos reales.',
     h1: 'Gastos de compra e ITP en Comunidad Valenciana',
     lead:
-      'Desglosa el ITP valenciano (10% general hasta 1.000.000 € y 11% a partir de esa cuantía), tipos reducidos para menores de 35 años y obra nueva con AJD del 1,5%.',
+      'Desglosa el ITP valenciano vigente desde el 1 de junio de 2026 (9% general hasta 1.000.000 € y 11% a partir de esa cuantía), tipos reducidos y obra nueva con AJD del 1,4%.',
+    workedExample: {
+      heading: 'Caso práctico Comunidad Valenciana: rebaja fiscal desde el 1 de junio de 2026',
+      intro: 'Con la entrada en vigor de la Ley 5/2025, la compra de una vivienda usada de 220.000 € reduce su carga fiscal:',
+      rows: [
+        { label: 'ITP al nuevo tipo general del 9% (antes 10% = 22.000 €)', value: '19.800 € (-2.200 €)' },
+        { label: 'Notaría, Registro, Gestoría y Tasación (est.)', value: '2.302 €' },
+        { label: 'Gastos totales de compra estimados (10,0%)', value: '22.102 €', total: true },
+      ],
+      note: 'En obra nueva, además del 10% de IVA, el tipo general de AJD bajó del 1,5% al 1,4% desde el 1 de junio de 2026 (con tipo superreducido del 0,1% para vivienda habitual).',
+    },
+    officialSources: [
+      { label: 'BOE — Ley 13/1997 de la Generalitat Valenciana, art. 13 (redacción vigente 2026)', url: 'https://www.boe.es/buscar/act.php?id=BOE-A-1998-8202#a13' },
+    ],
     seoSections: [
       {
-        heading: 'ITP y tipos reducidos en Valencia, Alicante y Castellón',
-        body: 'El tipo general del ITP en la Comunitat Valenciana se sitúa en el 10% hasta 1.000.000 € (11% sobre el exceso), con tipos reducidos del 6% u 8% para jóvenes menores de 35 años en adquisición de primera vivienda habitual dentro de los límites de precio y renta vigentes.',
+        heading: 'ITP del 9% (y 11% > 1M €) y AJD del 1,4% desde junio de 2026',
+        body: 'El tipo general del ITP en la Comunitat Valenciana se sitúa en el 9% hasta 1.000.000 € (11% sobre el exceso) desde el 1 de junio de 2026 conforme a la Ley 5/2025, con tipos reducidos del 6% u 8% para jóvenes menores de 35 años en primera vivienda habitual dentro de los límites vigentes.',
       },
     ],
     faqs: [
       {
-        q: '¿Qué porcentaje extra suponen los gastos de compra en Valencia?',
-        a: 'En segunda mano con tipo general del 10%, el coste total de impuestos y formalidades suele situarse entre el 11% y el 11,5% del precio de compra.',
+        q: '¿Qué porcentaje extra suponen los gastos de compra en Comunidad Valenciana en 2026?',
+        a: 'En segunda mano con el nuevo tipo general del 9%, el coste total de impuestos y formalidades suele situarse alrededor del 10% del precio de compra (aprox. 22.100 € para un piso de 220.000 €).',
       },
     ],
   },

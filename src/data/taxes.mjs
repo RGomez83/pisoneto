@@ -118,16 +118,16 @@ export const CCAA_TAXES = {
   'comunidad-valenciana': {
     name: 'Comunidad Valenciana',
     itpBrackets: [
-      { upTo: 1000000, rate: 10.0 },
+      { upTo: 1000000, rate: 9.0 },
       { upTo: Infinity, rate: 11.0 },
     ],
-    itpDisplay: '10% - 11%',
+    itpDisplay: '9% - 11%',
     itpReducedRate: 6.0,
     itpReducedNote: 'Tipos reducidos del 6% u 8% para menores de 35 años en primera vivienda habitual hasta 180.000 € y VPO.',
     newBuildTaxName: 'IVA',
     newBuildTaxRate: 10.0,
-    ajdRate: 1.5,
-    notes: 'ITP general del 10% hasta 1.000.000 € y 11% a partir de esa cifra; AJD general del 1,5%.',
+    ajdRate: 1.4,
+    notes: 'Desde el 1 de junio de 2026 (Ley 5/2025): ITP general del 9% hasta 1.000.000 € y 11% por encima; AJD general del 1,4%.',
   },
   extremadura: {
     name: 'Extremadura',
@@ -248,7 +248,7 @@ export const IRPF_REDUCTIONS = [
   { value: 50, label: '50% — Régimen general (contrato vivienda habitual post-26/05/2023)' },
   { value: 60, label: '60% — Contrato anterior a 26/05/2023 o vivienda rehabilitada' },
   { value: 70, label: '70% — Zona tensionada (inquilino 18-35 años) o alquiler social' },
-  { value: 90, label: '90% — Zona tensionada con rebaja de renta ≥ 5%' },
+  { value: 90, label: '90% — Zona tensionada con rebaja de renta superior al 5% (> 5%)' },
   { value: 0, label: '0% — Alquiler temporal, turístico o local sin reducción' },
 ];
 
@@ -364,7 +364,7 @@ export const RENTAL_PRESETS = {
     mortgageTin: 3.1,
     mortgageYears: 25,
     irpfMarginalRate: 30,
-    irpfReductionPct: 50,
+    irpfReductionPct: 0,
     buildingValueRatio: 70,
   },
 };

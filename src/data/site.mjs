@@ -25,7 +25,7 @@ export const SITE = {
       { href: '/comunidades/andalucia/', label: 'Andalucía (ITP 7%)' },
       { href: '/comunidades/canarias/', label: 'Canarias (ITP 6,5% · IGIC 7%)' },
       { href: '/comunidades/cataluna/', label: 'Cataluña (ITP 10%-13%)' },
-      { href: '/comunidades/comunidad-valenciana/', label: 'Comunidad Valenciana (ITP 10%-11%)' },
+      { href: '/comunidades/comunidad-valenciana/', label: 'Comunidad Valenciana (ITP 9%-11%)' },
       { href: '/comunidades/madrid/', label: 'Madrid (ITP 6%)' },
       { href: '/comunidades/pais-vasco/', label: 'País Vasco (ITP 4% hab. / 7%)' },
       { href: '/gastos-compra-vivienda/', label: 'Ver las 19 autonomías →' },

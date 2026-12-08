@@ -37,6 +37,54 @@ function renderFaqs(faqs) {
   </section>`;
 }
 
+function renderWorkedExample(example) {
+  if (!example) return '';
+  return `
+  <section class="content-card">
+    <h2>${escapeHtml(example.heading)}</h2>
+    <p class="muted">${escapeHtml(example.intro)}</p>
+    <div class="breakdown-table example-table">
+      ${example.rows
+        .map(
+          (r) =>
+            `<div class="bd-row${r.total ? ' is-total' : ''}"><span>${escapeHtml(r.label)}</span><strong class="tabular">${escapeHtml(r.value)}</strong></div>`
+        )
+        .join('')}
+    </div>
+    ${example.note ? `<p class="region-note">${escapeHtml(example.note)}</p>` : ''}
+  </section>`;
+}
+
+function renderOfficialSources(sources) {
+  if (!sources || sources.length === 0) return '';
+  return `
+  <section class="content-card">
+    <h2>Fuentes normativas oficiales</h2>
+    <ul class="source-list">
+      ${sources
+        .map(
+          (s) =>
+            `<li><a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.label)} ↗</a></li>`
+        )
+        .join('')}
+    </ul>
+  </section>`;
+}
+
+function renderExcelCtaBanner() {
+  return `
+  <div class="excel-cta-banner">
+    <div>
+      <strong>¿Quieres analizar este escenario a 30 años o compararlo en Excel?</strong>
+      <p>Descarga gratis la plantilla oficial sin macros (5 pestañas con ITP por CCAA, IRPF y control mensual de alquileres).</p>
+    </div>
+    <div class="cta-row compact">
+      <a href="${escapeHtml(SITE.templatePath)}" download="${escapeHtml(SITE.templateFilename)}" class="btn-secondary">Descargar .XLSX gratis</a>
+      <a href="/plantillas/excel-inversion-inmobiliaria/" class="btn-ghost-border">Ver qué incluye</a>
+    </div>
+  </div>`;
+}
+
 function renderSeoSections(sections) {
   if (!sections || sections.length === 0) return '';
   return `
@@ -115,7 +163,7 @@ function renderPurchaseCalculator(page) {
           <label for="buyerProfile">Perfil del comprador</label>
           <select id="buyerProfile" name="buyerProfile">
             <option value="general" selected>Tipo general estándar</option>
-            <option value="reducido">Tipo reducido (joven / habitual / bonificado)</option>
+            <option value="reducido">Tipo reducido (simulación si cumples requisitos)</option>
           </select>
         </div>
         <div class="field">
@@ -190,6 +238,7 @@ function renderPurchaseCalculator(page) {
 
       <div class="breakdown-table" id="purchase-breakdown"></div>
       <p class="region-note" id="res-region-note"></p>
+      ${renderExcelCtaBanner()}
     </div>
   </section>
 
@@ -211,7 +260,9 @@ function renderPurchaseCalculator(page) {
     </div>
   </section>
 
+  ${renderWorkedExample(page.workedExample)}
   ${renderSeoSections(page.seoSections)}
+  ${renderOfficialSources(page.officialSources)}
   ${renderFaqs(page.faqs)}`;
 }
 
@@ -300,8 +351,12 @@ function renderRentalCalculator(page) {
           <div class="input-affix"><input type="number" id="otherAnnual" min="0" step="25" value="150"><span class="affix">€/año</span></div>
         </div>
         <div class="field">
-          <label for="buildingValueRatio">% Valor construcción (amort. 3%)</label>
+          <label for="buildingValueRatio">% Valor construcción (amort. 3% AEAT: mayor entre coste y valor catastral)</label>
           <div class="input-affix"><input type="number" id="buildingValueRatio" min="0" max="100" step="5" value="70"><span class="affix">%</span></div>
+        </div>
+        <div class="field">
+          <label for="targetNetYieldPct">Rentabilidad neta objetivo (para precio máx. oferta)</label>
+          <div class="input-affix"><input type="number" id="targetNetYieldPct" min="1" max="20" step="0.5" value="6"><span class="affix">%</span></div>
         </div>
 
         <div class="field full check-field">
@@ -377,10 +432,16 @@ function renderRentalCalculator(page) {
       </div>
 
       <div class="breakdown-table" id="rental-breakdown"></div>
+
+      <div id="rooms-irpf-box" class="callout-box" hidden></div>
+      <div id="offer-stress-box" class="callout-box is-neutral"></div>
+      ${renderExcelCtaBanner()}
     </div>
   </section>
 
+  ${renderWorkedExample(page.workedExample)}
   ${renderSeoSections(page.seoSections)}
+  ${renderOfficialSources(page.officialSources)}
   ${renderFaqs(page.faqs)}`;
 }
 

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { SORTED_CCAA_ENTRIES } from '../src/data/taxes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUTPUT_PATH = path.join(ROOT, 'templates', 'PisoNeto-Analisis-Inversion-Inmobiliaria-ES.xlsx');
@@ -307,27 +308,13 @@ class SharedStringTable {
   }
 }
 
-const CCAA_SHEET_ROWS = [
-  ['Andalucía', 0.07, 0.035, 0.1, 0.012],
-  ['Aragón', 0.08, 0.05, 0.1, 0.015],
-  ['Asturias', 0.08, 0.04, 0.1, 0.012],
-  ['Canarias', 0.065, 0.04, 0.07, 0.0075],
-  ['Cantabria', 0.09, 0.07, 0.1, 0.015],
-  ['Castilla y León', 0.08, 0.04, 0.1, 0.015],
-  ['Castilla-La Mancha', 0.09, 0.05, 0.1, 0.015],
-  ['Cataluña', 0.1, 0.05, 0.1, 0.015],
-  ['Ceuta', 0.06, 0.03, 0.04, 0.005],
-  ['Comunidad Valenciana', 0.1, 0.06, 0.1, 0.015],
-  ['Extremadura', 0.08, 0.04, 0.1, 0.015],
-  ['Galicia', 0.08, 0.03, 0.1, 0.015],
-  ['Islas Baleares', 0.08, 0.04, 0.1, 0.015],
-  ['La Rioja', 0.07, 0.05, 0.1, 0.01],
-  ['Madrid', 0.06, 0.04, 0.1, 0.0075],
-  ['Melilla', 0.06, 0.03, 0.04, 0.005],
-  ['Murcia', 0.0775, 0.03, 0.1, 0.02],
-  ['Navarra', 0.06, 0.04, 0.1, 0.005],
-  ['País Vasco', 0.07, 0.04, 0.1, 0.005],
-];
+const CCAA_SHEET_ROWS = SORTED_CCAA_ENTRIES.map(([, info]) => [
+  info.name,
+  info.itpBrackets[0].rate / 100,
+  info.itpReducedRate / 100,
+  info.newBuildTaxRate / 100,
+  info.ajdRate / 100,
+]);
 
 export function buildWorkbook() {
   const sst = new SharedStringTable();
@@ -387,7 +374,7 @@ export function buildWorkbook() {
   const s2 = new SheetBuilder('Gastos_Compra', [38, 18, 4, 26, 12, 12, 12, 12], 0, false);
   s2.set(1, 0, 'Gastos de Compra e Impuestos por Comunidad Autónoma (España)', 1);
   s2.merge('A1:H1');
-  s2.set(2, 0, 'Selecciona Comunidad Autónoma y tipo de vivienda para calcular ITP, IVA/IGIC/IPSI, AJD y capital necesario.', 2);
+  s2.set(2, 0, 'Normativa vigente 2026 (C. Valenciana ITP 9% / AJD 1,4% desde 01/06/2026). En CCAA con tramos progresivos, la tabla usa el primer tramo.', 2);
   s2.merge('A2:H2');
 
   s2.set(4, 0, 'PARÁMETROS DE COMPRA (EDITABLES)', 3);
