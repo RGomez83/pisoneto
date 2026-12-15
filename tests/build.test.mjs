@@ -53,10 +53,14 @@ test('All static HTML routes exist with unique titles, descriptions, canonicals,
       assert.doesNotThrow(() => JSON.parse(block[1]), `Invalid JSON-LD in ${htmlPath}`);
     }
 
-    // Check internal links resolve to known routes or assets/downloads
+    // Check internal links resolve to known routes or hashed assets/downloads/favicon
     const hrefs = [...html.matchAll(/href="(\/[^"#?]*)/g)].map((m) => m[1]);
     for (const href of hrefs) {
-      if (href === '/assets/styles.css' || href === SITE.templatePath) {
+      if (
+        /^\/assets\/styles\.[a-f0-9]{8}\.css$/.test(href) ||
+        href === '/favicon.ico' ||
+        href === SITE.templatePath
+      ) {
         assert.ok(fs.existsSync(path.join(DIST, href.slice(1))), `Missing asset ${href}`);
       } else {
         const clean = href === '/' ? '' : href.replace(/^\/|\/$/g, '');
@@ -64,15 +68,31 @@ test('All static HTML routes exist with unique titles, descriptions, canonicals,
         assert.ok(fs.existsSync(target), `Broken internal link ${href} in ${htmlPath}`);
       }
     }
+
+    const scriptMatch = html.match(/src="(\/assets\/bundle\.[a-f0-9]{8}\.js)"/);
+    assert.ok(scriptMatch, `Missing hashed bundle script in ${htmlPath}`);
+    assert.ok(fs.existsSync(path.join(DIST, scriptMatch[1].slice(1))), `Missing asset ${scriptMatch[1]}`);
   }
 });
 
-test('Client bundle parses cleanly with zero leftover module syntax', () => {
-  const bundlePath = path.join(DIST, 'assets', 'bundle.js');
-  assert.ok(fs.existsSync(bundlePath), 'Missing dist/assets/bundle.js');
-  const code = fs.readFileSync(bundlePath, 'utf8');
+test('Client hashed bundle parses cleanly with zero leftover module syntax and favicon.ico is valid', () => {
+  const assetsDir = path.join(DIST, 'assets');
+  const bundleFiles = fs.readdirSync(assetsDir).filter((f) => /^bundle\.[a-f0-9]{8}\.js$/.test(f));
+  const cssFiles = fs.readdirSync(assetsDir).filter((f) => /^styles\.[a-f0-9]{8}\.css$/.test(f));
+  assert.equal(bundleFiles.length, 1, 'Expected exactly one hashed bundle JS in dist/assets');
+  assert.equal(cssFiles.length, 1, 'Expected exactly one hashed styles CSS in dist/assets');
+
+  const code = fs.readFileSync(path.join(assetsDir, bundleFiles[0]), 'utf8');
   assert.doesNotThrow(() => new Function(code));
   assert.ok(!/^\s*(?:import|export)\s+/m.test(code), 'Bundle must not contain top-level import/export statements');
+
+  const icoPath = path.join(DIST, 'favicon.ico');
+  assert.ok(fs.existsSync(icoPath), 'Missing dist/favicon.ico');
+  const icoBuf = fs.readFileSync(icoPath);
+  assert.ok(icoBuf.length > 500, 'favicon.ico unexpectedly small');
+  assert.equal(icoBuf.readUInt16LE(0), 0);
+  assert.equal(icoBuf.readUInt16LE(2), 1);
+  assert.equal(icoBuf.readUInt16LE(4), 1);
 });
 
 test('Sitemap, robots.txt, _headers, 404.html, and downloadable XLSX exist in dist/', () => {

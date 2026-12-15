@@ -117,6 +117,7 @@ export const CCAA_TAXES = {
   },
   'comunidad-valenciana': {
     name: 'Comunidad Valenciana',
+    itpMode: 'threshold',
     itpBrackets: [
       { upTo: 1000000, rate: 9.0 },
       { upTo: Infinity, rate: 11.0 },
@@ -127,7 +128,7 @@ export const CCAA_TAXES = {
     newBuildTaxName: 'IVA',
     newBuildTaxRate: 10.0,
     ajdRate: 1.4,
-    notes: 'Desde el 1 de junio de 2026 (Ley 5/2025): ITP general del 9% hasta 1.000.000 € y 11% por encima; AJD general del 1,4%.',
+    notes: 'Desde el 1 de junio de 2026 (Ley 5/2025): ITP general del 9% hasta 1.000.000 €; si supera 1.000.000 €, el 11% se aplica sobre toda la base imponible (efecto salto). AJD general del 1,4%.',
   },
   extremadura: {
     name: 'Extremadura',

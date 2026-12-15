@@ -105,7 +105,7 @@ const FAVICON_SVG = encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1E3A8A"/><path d="M6 17l10-8 10 8" stroke="#34D399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M10 15.5V24h12v-8.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M14 24v-5h4v5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`
 );
 
-export function renderLayout(page, bodyHtml) {
+export function renderLayout(page, bodyHtml, assets = { cssPath: '/assets/styles.css', jsPath: '/assets/bundle.js' }) {
   const canonical = `${SITE.url}${page.path}`;
   const navHtml = SITE.navLinks
     .map((item) => {
@@ -132,8 +132,9 @@ export function renderLayout(page, bodyHtml) {
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="${escapeHtml(page.title)}">
   <meta name="twitter:description" content="${escapeHtml(page.description)}">
+  <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${FAVICON_SVG}">
-  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="${escapeHtml(assets.cssPath)}">
   ${buildJsonLd(page)}
   <script>
     (function(){try{var t=localStorage.getItem('pn_theme');if(t==='dark'||(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();
@@ -209,7 +210,7 @@ export function renderLayout(page, bodyHtml) {
   </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script defer src="/assets/bundle.js"></script>
+  <script defer src="${escapeHtml(assets.jsPath)}"></script>
 </body>
 </html>
 `;

@@ -306,8 +306,8 @@ const BASE_PAGES = [
     ],
     seoSections: [
       {
-        heading: 'ITP del 9% (y 11% > 1M €) y AJD del 1,4% desde junio de 2026',
-        body: 'El tipo general del ITP en la Comunitat Valenciana se sitúa en el 9% hasta 1.000.000 € (11% sobre el exceso) desde el 1 de junio de 2026 conforme a la Ley 5/2025, con tipos reducidos del 6% u 8% para jóvenes menores de 35 años en primera vivienda habitual dentro de los límites vigentes.',
+        heading: 'ITP del 9% (y 11% si supera 1M € sobre toda la base) y AJD del 1,4%',
+        body: 'El tipo general del ITP en la Comunitat Valenciana se sitúa en el 9% hasta 1.000.000 € desde el 1 de junio de 2026 conforme a la Ley 5/2025. Si el valor supera 1.000.000 €, el tipo del 11% se aplica sobre toda la base imponible (no solo sobre el exceso), con tipos reducidos del 6% u 8% para jóvenes menores de 35 años en primera vivienda habitual dentro de los límites vigentes.',
       },
     ],
     faqs: [
@@ -352,6 +352,18 @@ const BASE_PAGES = [
     h1: 'Gastos de compra, ITP e IGIC en Canarias',
     lead:
       'Calcula tus impuestos en Tenerife, Gran Canaria, Lanzarote y resto de islas: ITP general del 6,5% en segunda mano o IGIC del 7% + AJD del 0,75% en obra nueva.',
+    workedExample: {
+      heading: 'Caso práctico en Canarias: Obra nueva (IGIC 7% + AJD 0,75%) vs Segunda mano (ITP 6,5%)',
+      intro: 'Para una vivienda de 210.000 € con hipoteca al 80% en Canarias, la fiscalidad es notablemente más baja que en la península:',
+      rows: [
+        { label: 'Segunda mano: ITP 6,5% (13.650 €) + notaría/registro/gestoría/tasación', value: '15.916 € gastos (7,6%)' },
+        { label: 'Obra nueva: IGIC 7% (14.700 €) + AJD 0,75% (1.575 €) + formalidades', value: '18.541 € gastos (8,8%)', total: true },
+      ],
+      note: 'A diferencia de la península (IVA 10%), en Canarias la obra nueva tributa por el Impuesto General Indirecto Canario (IGIC) al tipo general del 7%.',
+    },
+    officialSources: [
+      { label: 'Agencia Tributaria Canaria — Portal de tributos (ITP, IGIC y AJD)', url: 'https://www.gobiernodecanarias.org/tributos/' },
+    ],
     seoSections: [
       {
         heading: 'Por qué Canarias paga IGIC en lugar de IVA en obra nueva',

@@ -9,23 +9,35 @@ function round2(val) {
   return Math.round((num(val) + Number.EPSILON) * 100) / 100;
 }
 
-export function calculateProgressiveTax(base, brackets) {
+export function calculateProgressiveTax(base, brackets, mode = 'marginal') {
   const cleanBase = Math.max(0, num(base));
   if (!Array.isArray(brackets) || brackets.length === 0) {
     return { tax: 0, effectiveRate: 0 };
   }
 
   let tax = 0;
-  let prevLimit = 0;
-  for (const bracket of brackets) {
-    const upper = bracket.upTo === Infinity ? Infinity : num(bracket.upTo);
-    const rate = num(bracket.rate);
-    if (cleanBase <= prevLimit) break;
-    const taxableInBracket = Math.min(cleanBase, upper) - prevLimit;
-    if (taxableInBracket > 0) {
-      tax += taxableInBracket * (rate / 100);
+  if (mode === 'threshold') {
+    let appliedRate = num(brackets[brackets.length - 1].rate);
+    for (const bracket of brackets) {
+      const upper = bracket.upTo === Infinity ? Infinity : num(bracket.upTo);
+      if (cleanBase <= upper) {
+        appliedRate = num(bracket.rate);
+        break;
+      }
     }
-    prevLimit = upper;
+    tax = cleanBase * (appliedRate / 100);
+  } else {
+    let prevLimit = 0;
+    for (const bracket of brackets) {
+      const upper = bracket.upTo === Infinity ? Infinity : num(bracket.upTo);
+      const rate = num(bracket.rate);
+      if (cleanBase <= prevLimit) break;
+      const taxableInBracket = Math.min(cleanBase, upper) - prevLimit;
+      if (taxableInBracket > 0) {
+        tax += taxableInBracket * (rate / 100);
+      }
+      prevLimit = upper;
+    }
   }
 
   const effectiveRate = cleanBase > 0 ? (tax / cleanBase) * 100 : 0;
@@ -79,7 +91,7 @@ export function calculatePurchaseCosts(input = {}) {
       primaryEffectiveRate = region.itpReducedRate;
       primaryTaxAmount = round2(taxBase * (region.itpReducedRate / 100));
     } else {
-      const prog = calculateProgressiveTax(taxBase, region.itpBrackets);
+      const prog = calculateProgressiveTax(taxBase, region.itpBrackets, region.itpMode || 'marginal');
       primaryTaxAmount = prog.tax;
       primaryEffectiveRate = prog.effectiveRate;
     }

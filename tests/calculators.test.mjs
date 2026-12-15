@@ -187,7 +187,7 @@ test('Mortgage effort calculator correctly identifies savings vs income ceiling 
   assert.equal(lowIncomeHighSavings.maxMonthlyQuota, 500);
 });
 
-test('Comunidad Valenciana 2026 rules apply 9% ITP (11% > 1M) and 1.4% AJD', () => {
+test('Comunidad Valenciana 2026 rules apply 9% ITP up to 1M, 11% full-base above 1M, and 1.4% AJD', () => {
   const val220 = calculatePurchaseCosts({
     ccaa: 'comunidad-valenciana',
     propertyType: 'segunda-mano',
@@ -198,13 +198,33 @@ test('Comunidad Valenciana 2026 rules apply 9% ITP (11% > 1M) and 1.4% AJD', () 
   assert.equal(val220.primaryEffectiveRate, 9);
   assert.equal(val220.primaryTaxAmount, 19800);
 
+  const val1000 = calculatePurchaseCosts({
+    ccaa: 'comunidad-valenciana',
+    propertyType: 'segunda-mano',
+    price: 1000000,
+    hasMortgage: false,
+  });
+  assert.equal(val1000.primaryEffectiveRate, 9);
+  assert.equal(val1000.primaryTaxAmount, 90000);
+
+  const val1100 = calculatePurchaseCosts({
+    ccaa: 'comunidad-valenciana',
+    propertyType: 'segunda-mano',
+    price: 1100000,
+    cadastralRefValue: 1100000,
+    hasMortgage: false,
+  });
+  assert.equal(val1100.primaryEffectiveRate, 11);
+  assert.equal(val1100.primaryTaxAmount, 121000);
+
   const val1200 = calculatePurchaseCosts({
     ccaa: 'comunidad-valenciana',
     propertyType: 'segunda-mano',
     price: 1200000,
     hasMortgage: false,
   });
-  assert.equal(val1200.primaryTaxAmount, 112000);
+  assert.equal(val1200.primaryEffectiveRate, 11);
+  assert.equal(val1200.primaryTaxAmount, 132000);
 
   const valNew = calculatePurchaseCosts({
     ccaa: 'comunidad-valenciana',
@@ -215,6 +235,19 @@ test('Comunidad Valenciana 2026 rules apply 9% ITP (11% > 1M) and 1.4% AJD', () 
   assert.equal(valNew.primaryTaxAmount, 20000);
   assert.equal(valNew.ajdRateApplied, 1.4);
   assert.equal(valNew.ajdAmount, 2800);
+});
+
+test('Cataluna 650k price with 700k Catastro value computes 71000 ITP across progressive brackets', () => {
+  const cat = calculatePurchaseCosts({
+    ccaa: 'cataluna',
+    propertyType: 'segunda-mano',
+    price: 650000,
+    cadastralRefValue: 700000,
+    hasMortgage: false,
+  });
+  assert.equal(cat.taxBase, 700000);
+  assert.equal(cat.primaryTaxAmount, 71000);
+  assert.equal(cat.primaryEffectiveRate, 10.14);
 });
 
 test('Rental yield computes maxOfferPrice, dual IRPF comparison (0% vs 50%), and stressTest', () => {

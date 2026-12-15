@@ -316,6 +316,43 @@ const CCAA_SHEET_ROWS = SORTED_CCAA_ENTRIES.map(([, info]) => [
   info.ajdRate / 100,
 ]);
 
+function buildBracketsExcelExpr(baseRef, brackets, mode = 'marginal') {
+  if (mode === 'threshold') {
+    let expr = `${baseRef}*${brackets[brackets.length - 1].rate / 100}`;
+    for (let i = brackets.length - 2; i >= 0; i--) {
+      const b = brackets[i];
+      expr = `IF(${baseRef}<=${b.upTo},${baseRef}*${b.rate / 100},${expr})`;
+    }
+    return expr;
+  }
+
+  const terms = [];
+  let prev = 0;
+  for (const b of brackets) {
+    const rateDec = b.rate / 100;
+    if (prev === 0) {
+      terms.push(b.upTo === Infinity ? `${baseRef}*${rateDec}` : `MIN(${baseRef},${b.upTo})*${rateDec}`);
+    } else if (b.upTo === Infinity) {
+      terms.push(`MAX(0,${baseRef}-${prev})*${rateDec}`);
+    } else {
+      terms.push(`MAX(0,MIN(${baseRef},${b.upTo})-${prev})*${rateDec}`);
+    }
+    prev = b.upTo;
+  }
+  return terms.join('+');
+}
+
+function buildExcelGeneralItpExpr(baseRef, ccaaRef) {
+  let fallback = `${baseRef}*INDEX($E$5:$E$23,MATCH(${ccaaRef},$D$5:$D$23,0))`;
+  const multi = SORTED_CCAA_ENTRIES.filter(([, info]) => info.itpBrackets.length > 1);
+  for (let i = multi.length - 1; i >= 0; i--) {
+    const [, info] = multi[i];
+    const expr = buildBracketsExcelExpr(baseRef, info.itpBrackets, info.itpMode || 'marginal');
+    fallback = `IF(${ccaaRef}="${info.name}",${expr},${fallback})`;
+  }
+  return fallback;
+}
+
 export function buildWorkbook() {
   const sst = new SharedStringTable();
 
@@ -374,7 +411,7 @@ export function buildWorkbook() {
   const s2 = new SheetBuilder('Gastos_Compra', [38, 18, 4, 26, 12, 12, 12, 12], 0, false);
   s2.set(1, 0, 'Gastos de Compra e Impuestos por Comunidad Autónoma (España)', 1);
   s2.merge('A1:H1');
-  s2.set(2, 0, 'Normativa vigente 2026 (C. Valenciana ITP 9% / AJD 1,4% desde 01/06/2026). En CCAA con tramos progresivos, la tabla usa el primer tramo.', 2);
+  s2.set(2, 0, 'Normativa vigente 2026: soporta tramos progresivos (ej. Cataluña) y salto de C. Valenciana (>1M € al 11% sobre toda la base desde 01/06/2026).', 2);
   s2.merge('A2:H2');
 
   s2.set(4, 0, 'PARÁMETROS DE COMPRA (EDITABLES)', 3);
@@ -401,7 +438,12 @@ export function buildWorkbook() {
   s2.set(15, 0, 'Base imponible ITP (Mayor entre precio y Catastro)', 9);
   s2.formula(15, 1, 'IF(B6="Segunda mano",MAX(B8,B9),B8)', 10);
   s2.set(16, 0, 'Impuesto Principal (ITP o IVA/IGIC/IPSI)', 9);
-  s2.formula(16, 1, 'IF(B6="Segunda mano",B15*IF(B7="Reducido",INDEX($F$5:$F$23,MATCH(B5,$D$5:$D$23,0)),INDEX($E$5:$E$23,MATCH(B5,$D$5:$D$23,0))),B8*INDEX($G$5:$G$23,MATCH(B5,$D$5:$D$23,0)))', 10);
+  s2.formula(
+    16,
+    1,
+    `IF(B6="Segunda mano",IF(B7="Reducido",B15*INDEX($F$5:$F$23,MATCH(B5,$D$5:$D$23,0)),${buildExcelGeneralItpExpr('B15', 'B5')}),B8*INDEX($G$5:$G$23,MATCH(B5,$D$5:$D$23,0)))`,
+    10
+  );
   s2.set(17, 0, 'AJD Obra Nueva (0 € en segunda mano)', 9);
   s2.formula(17, 1, 'IF(B6="Obra nueva",B8*INDEX($H$5:$H$23,MATCH(B5,$D$5:$D$23,0)),0)', 10);
   s2.set(18, 0, 'Notaría + Registro + Gestoría compraventa', 9);
