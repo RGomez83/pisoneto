@@ -18,7 +18,7 @@ const BASE_PAGES = [
       },
       {
         q: '¿Incluye los impuestos de todas las Comunidades Autónomas?',
-        a: 'Sí. Integramos el ITP (incluyendo escalas progresivas por tramos en Cataluña, Baleares, Aragón, Asturias, Castilla y León, Extremadura y C. Valenciana), el IVA/IGIC/IPSI de obra nueva y el AJD en las 17 autonomías más Ceuta y Melilla.',
+        a: 'Sí. Integramos el ITP (incluyendo escalas progresivas por tramos en Cataluña, Baleares, Aragón y Castilla y León, y tarifas por umbral en Asturias, Comunidad Valenciana y Extremadura), el IVA/IGIC/IPSI de obra nueva y el AJD en las 17 autonomías más Ceuta y Melilla.',
       },
       {
         q: '¿Cómo calcula PisoNeto la rentabilidad neta y el IRPF del alquiler?',
@@ -42,7 +42,7 @@ const BASE_PAGES = [
       rows: [
         { label: 'Madrid (ITP 6% + notaría/registro/gestoría/tasación)', value: '15.502 € gastos (7,0%)' },
         { label: 'Comunidad Valenciana (ITP 9% desde 01/06/2026 + formalidades)', value: '22.102 € gastos (10,0%)' },
-        { label: 'Cataluña (ITP 10% primer tramo + formalidades)', value: '24.302 € gastos (11,1%)', total: true },
+        { label: 'Cataluña (ITP 10% primer tramo + formalidades)', value: '24.302 € gastos (11,0%)', total: true },
       ],
       note: 'Si el valor de referencia de Catastro supera el precio escriturado, la base imponible del ITP sube automáticamente al valor catastral de referencia.',
     },
@@ -102,11 +102,11 @@ const BASE_PAGES = [
     seoSections: [
       {
         heading: 'Diferencia entre rentabilidad bruta, neta y ROCE (Cash-on-Cash)',
-        body: 'La rentabilidad bruta divide la renta anual entre el precio de compra y sirve solo como primer filtro. La rentabilidad neta real incluye los gastos de adquisición (ITP/IVA, reforma), descuenta comunidad, IBI, seguros, mantenimiento y vacancia, y calcula el retorno tras IRPF. Si financias con hipoteca, el ROCE mide el rendimiento sobre tu capital propio aportado.',
+        body: 'La rentabilidad bruta divide la renta anual entre la inversión total (precio + gastos de compra + reforma) y sirve como primer filtro realista. La rentabilidad neta descuenta comunidad, IBI, seguros, provisión de mantenimiento y vacancia, y calcula el retorno tras IRPF (prorrateando gastos fijos y amortización a los meses alquilados, sin deducir fiscalmente la reserva de mantenimiento). Si financias con hipoteca, el ROCE mide el rendimiento sobre tu capital propio aportado.',
       },
       {
-        heading: 'Amortización fiscal del 3% y reducciones de IRPF (50%, 60%, 70% y 90%)',
-        body: 'En rendimientos del capital inmobiliario puedes deducir gastos de conservación, IBI, comunidad, seguros, intereses de hipoteca y un 3% anual del mayor valor entre coste de adquisición y valor catastral de la construcción (excluido el suelo). Sobre el rendimiento neto positivo se aplica la reducción del 50% general (contratos desde mayo de 2023), 60% por rehabilitación o contrato previo, 70% a jóvenes en zona tensionada o 90% por rebaja superior al 5% (> 5%) en zona tensionada.',
+        heading: 'Amortización fiscal del 3% y reducciones de IRPF (RDL 29/2026 y régimen transitorio)',
+        body: 'En rendimientos del capital inmobiliario puedes deducir los gastos reales del periodo alquilado (comunidad, IBI, seguros, reparaciones pagadas e intereses hipotecarios con su límite conjunto legal) más un 3% anual prorrateado del mayor valor entre coste de adquisición y valor catastral de la construcción (art. 23.1.b LIRPF y art. 14 RIRPF). Sobre el rendimiento neto positivo aplica la escala del art. 23.2 LIRPF (actualizada por el RDL 29/2026 hasta el 95%-100% en nuevos contratos elegibles, junto al régimen transitorio del 50%-60%).',
       },
     ],
     faqs: [
@@ -290,7 +290,7 @@ const BASE_PAGES = [
       'Calcula el ITP en la Comunidad Valenciana (9% hasta 1M € desde junio 2026 y 11% superior, tipos reducidos 6%-8%), IVA + AJD del 1,4% en obra nueva y gastos reales.',
     h1: 'Gastos de compra e ITP en Comunidad Valenciana',
     lead:
-      'Desglosa el ITP valenciano vigente desde el 1 de junio de 2026 (9% general hasta 1.000.000 € y 11% a partir de esa cuantía), tipos reducidos y obra nueva con AJD del 1,4%.',
+      'Desglosa el ITP valenciano vigente desde el 1 de junio de 2026 (9% general hasta 1.000.000 € y 11% sobre toda la base si supera 1.000.000 €), tipos reducidos y obra nueva con AJD del 1,4%.',
     workedExample: {
       heading: 'Caso práctico Comunidad Valenciana: rebaja fiscal desde el 1 de junio de 2026',
       intro: 'Con la entrada en vigor de la Ley 5/2025, la compra de una vivienda usada de 220.000 € reduce su carga fiscal:',
@@ -324,20 +324,20 @@ const BASE_PAGES = [
     defaultCcaa: 'pais-vasco',
     title: 'Calculadora ITP y Gastos de Compra en País Vasco (2026) | PisoNeto',
     description:
-      'Calcula el ITP foral en País Vasco (4% vivienda habitual y 7% general para inversión), IVA + AJD del 0,5% en obra nueva y gastos en Álava, Bizkaia y Gipuzkoa.',
+      'Calcula el ITP foral en País Vasco (4% vivienda en segunda mano, 2,5% bonificado y 0% AJD en primera transmisión de vivienda nueva sujeta a IVA).',
     h1: 'Gastos de compra e ITP en País Vasco',
     lead:
-      'Simula el régimen foral vasco en Álava, Bizkaia y Gipuzkoa: 4% en vivienda habitual (perfil reducido), 7% general para inversión o segunda residencia y AJD del 0,5%.',
+      'Simula el régimen foral vasco (referencia Bizkaia): 4% en vivienda de segunda mano, 2,5% bonificado en vivienda habitual y exención de AJD (0%) en primera transmisión de obra nueva sujeta a IVA.',
     seoSections: [
       {
-        heading: 'Régimen foral del País Vasco: 4% habitual vs 7% inversión',
-        body: 'En los tres territorios históricos (Álava, Bizkaia y Gipuzkoa), el ITP general para segundas residencias o inversión inmobiliaria es del 7%, mientras que la compra de vivienda habitual disfruta de un tipo del 4% (y 2,5% en determinados supuestos ≤120 m²). El AJD de obra nueva es de los más bajos de España: 0,5%.',
+        heading: 'Régimen foral del País Vasco: 4% en vivienda y exención de AJD en obra nueva',
+        body: 'En el régimen foral vasco (referencia Bizkaia), la compraventa de vivienda de segunda mano tributa al 4% con carácter ordinario (2,5% en vivienda habitual que cumpla los requisitos forales de superficie/valor). Además, la primera transmisión de vivienda nueva sujeta a IVA está exenta de AJD (0%).',
       },
     ],
     faqs: [
       {
-        q: '¿Cómo selecciono el tipo de vivienda habitual del 4% en la calculadora?',
-        a: 'Selecciona "Tipo reducido" en el desplegable de perfil del comprador para aplicar automáticamente el 4% foral de vivienda habitual en País Vasco.',
+        q: '¿Por qué el AJD sale a 0 € en obra nueva en País Vasco?',
+        a: 'Porque la normativa foral establece la exención del AJD en las escrituras de primera transmisión de vivienda sujetas a IVA (a diferencia de la mayoría de comunidades de régimen común).',
       },
     ],
   },
@@ -521,7 +521,7 @@ const BASE_PAGES = [
     seoSections: [
       {
         heading: 'Cómo funcionan nuestros cálculos',
-        body: 'Todo el código matemático de PisoNeto se ejecuta localmente en tu navegador. Aplicamos el sistema francés de amortización hipotecaria, los tramos progresivos oficiales del ITP/IVA/IGIC/IPSI/AJD por Comunidad Autónoma, la Ley 5/2019 de Crédito Inmobiliario para gastos hipotecarios y el artículo 23.2 de la Ley del IRPF (amortización del 3% y reducciones del 50%, 60%, 70% y 90%).',
+        body: 'Todo el código matemático de PisoNeto se ejecuta localmente en tu navegador. Aplicamos el sistema francés de amortización hipotecaria, las escalas y tipos vigentes de ITP/IVA/IGIC/IPSI/AJD por Comunidad Autónoma, la Ley 5/2019 de Crédito Inmobiliario para gastos hipotecarios, el art. 23.1.b LIRPF y art. 14 RIRPF para la amortización fiscal del 3% y el art. 23.2 LIRPF (modificado por el RDL 29/2026) para las reducciones del alquiler.',
       },
       {
         heading: 'Transparencia y Fase 1 gratuita',
@@ -546,7 +546,7 @@ const BASE_PAGES = [
       },
       {
         heading: '2. Almacenamiento local y cookies',
-        body: 'Únicamente utilizamos una clave técnica en localStorage (pn_theme) para recordar si prefieres el modo claro o el modo oscuro. No instalamos cookies publicitarias, píxeles de seguimiento ni herramientas de perfilado comercial en Fase 1.',
+        body: 'Únicamente utilizamos almacenamiento técnico local en tu navegador (pn_theme en localStorage para el modo claro/oscuro y pn_transfer_rental en sessionStorage al pasar datos entre calculadoras sin exponerlos en la URL). No instalamos cookies publicitarias ni píxeles de perfilado en Fase 1.',
       },
       {
         heading: '3. Alojamiento estático y contacto',

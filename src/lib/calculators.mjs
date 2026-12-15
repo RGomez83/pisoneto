@@ -88,8 +88,14 @@ export function calculatePurchaseCosts(input = {}) {
       primaryEffectiveRate = customTaxRate;
       primaryTaxAmount = round2(taxBase * (customTaxRate / 100));
     } else if (buyerProfile === 'reducido') {
-      primaryEffectiveRate = region.itpReducedRate;
-      primaryTaxAmount = round2(taxBase * (region.itpReducedRate / 100));
+      if (Array.isArray(region.itpReducedBrackets) && region.itpReducedBrackets.length > 0) {
+        const progRed = calculateProgressiveTax(taxBase, region.itpReducedBrackets, 'marginal');
+        primaryTaxAmount = progRed.tax;
+        primaryEffectiveRate = progRed.effectiveRate;
+      } else {
+        primaryEffectiveRate = region.itpReducedRate;
+        primaryTaxAmount = round2(taxBase * (region.itpReducedRate / 100));
+      }
     } else {
       const prog = calculateProgressiveTax(taxBase, region.itpBrackets, region.itpMode || 'marginal');
       primaryTaxAmount = prog.tax;
@@ -100,8 +106,11 @@ export function calculatePurchaseCosts(input = {}) {
     const rate = customTaxRate > 0 ? customTaxRate : region.newBuildTaxRate;
     primaryEffectiveRate = rate;
     primaryTaxAmount = round2(price * (rate / 100));
-    ajdRateApplied = region.ajdRate;
-    ajdAmount = round2(price * (ajdRateApplied / 100));
+    ajdRateApplied =
+      region.ajdThreshold && taxBase >= region.ajdThreshold.fromInclusive
+        ? region.ajdThreshold.rate
+        : region.ajdRate;
+    ajdAmount = round2(taxBase * (ajdRateApplied / 100));
   }
 
   // Standard Spanish notary + registry + gestoría estimates for purchase deed
@@ -152,7 +161,8 @@ export function calculatePurchaseCosts(input = {}) {
     propertyType,
     price: round2(price),
     taxBase: round2(taxBase),
-    cadastralAdjustmentApplied: propertyType === 'segunda-mano' && cadastralRefValue > price,
+    cadastralAdjustmentApplied:
+      cadastralRefValue > price && (propertyType === 'segunda-mano' || ajdRateApplied > 0),
     primaryTaxName,
     primaryEffectiveRate,
     primaryTaxAmount,
@@ -237,17 +247,24 @@ export function calculateRentalYield(input = {}) {
   }
   year1Interest = round2(year1Interest);
 
-  // Spanish IRPF fiscal amortization: 3% of greater of acquisition cost (excl. land) or construction cadastral value
+  // Spanish IRPF fiscal rules (AEAT):
+  // 1) Fixed annual costs, interest and 3% building amortization are deductible proportionally to rented period (occupancyMonths / 12).
+  // 2) A maintenance provision/reserve is NOT a paid repair expense, so it reduces cashflow but is excluded from IRPF deduction.
+  const rentedRatio = occupancyMonths / 12;
   const buildingValueRatio = Math.min(100, Math.max(0, num(input.buildingValueRatio, 70)));
   const amortizableBase = (purchasePrice + purchaseCosts) * (buildingValueRatio / 100) + renovationCost;
   const annualFiscalAmortization = round2(amortizableBase * 0.03);
+  const deductibleAmortization = round2(annualFiscalAmortization * rentedRatio);
 
-  // In Spanish IRPF, interest + repair/maintenance expenses cannot exceed gross income (excess carried forward 4 yrs);
-  // simplified exact Year-1 deductible expenses:
-  const deductibleInterest = Math.min(year1Interest, effectiveAnnualRent);
-  const netYieldBeforeReduction = effectiveAnnualRent - totalOpexAnnual - deductibleInterest - annualFiscalAmortization;
+  const fixedAnnualBills =
+    communityAnnual + ibiAnnual + homeInsuranceAnnual + utilitiesAnnual + otherAnnual;
+  const deductibleOpex = round2(fixedAnnualBills * rentedRatio + defaultInsuranceAnnual);
+  const deductibleInterest = round2(Math.min(year1Interest * rentedRatio, effectiveAnnualRent));
 
-  const irpfReductionPct = Math.min(90, Math.max(0, num(input.irpfReductionPct, 50)));
+  const netYieldBeforeReduction =
+    effectiveAnnualRent - deductibleOpex - deductibleInterest - deductibleAmortization;
+
+  const irpfReductionPct = Math.min(100, Math.max(0, num(input.irpfReductionPct, 50)));
   const irpfMarginalRate = Math.min(50, Math.max(0, num(input.irpfMarginalRate, 30)));
 
   // Reduction applies only when net yield > 0
@@ -261,12 +278,12 @@ export function calculateRentalYield(input = {}) {
   const cashflowPreTaxMonthly = round2(cashflowPreTaxAnnual / 12);
   const cashflowPostTaxMonthly = round2(cashflowPostTaxAnnual / 12);
 
-  const ownCapitalInvested = round2(Math.max(1, totalInvestment - mortgageAmount));
+  const ownCapitalInvested = round2(Math.max(0, totalInvestment - mortgageAmount));
 
   const grossYieldPct = totalInvestment > 0 ? round2((grossAnnualRent / totalInvestment) * 100) : 0;
   const netYieldPreTaxPct = totalInvestment > 0 ? round2((noiAnnual / totalInvestment) * 100) : 0;
   const netYieldPostTaxPct = totalInvestment > 0 ? round2(((noiAnnual - annualIrpfTax) / totalInvestment) * 100) : 0;
-  const roceCashOnCashPct = ownCapitalInvested > 0 ? round2((cashflowPostTaxAnnual / ownCapitalInvested) * 100) : 0;
+  const roceCashOnCashPct = ownCapitalInvested > 0 ? round2((cashflowPostTaxAnnual / ownCapitalInvested) * 100) : null;
   const paybackYears = noiAnnual > 0 ? round2(totalInvestment / noiAnnual) : 0;
 
   // Max offer price to hit target pre-tax net yield (keeps expense ratio over price constant)
@@ -345,6 +362,8 @@ export function calculateRentalYield(input = {}) {
     annualMortgage,
     year1Interest,
     annualFiscalAmortization,
+    deductibleAmortization,
+    deductibleOpex,
     netYieldBeforeReduction: round2(netYieldBeforeReduction),
     taxableBaseIrpf,
     annualIrpfTax,
@@ -374,7 +393,7 @@ function simulateMortgageSchedule({ loanAmount, years, type, fixedRate, fixedYea
   let balance = Math.max(0, num(loanAmount, 0));
   let currentPayment = monthlyAnnuityPayment(balance, initialRate, totalMonths);
   const phase1MonthlyPayment = round2(currentPayment);
-  let phase2MonthlyPayment = phase1MonthlyPayment;
+  let phase2MonthlyPayment = type === 'mixta' ? null : phase1MonthlyPayment;
 
   let totalInterest = 0;
   let totalPaid = 0;
@@ -391,8 +410,25 @@ function simulateMortgageSchedule({ loanAmount, years, type, fixedRate, fixedYea
     const r = activeAnnualRate / 100 / 12;
 
     if (isPhase2Start) {
-      const remainingMonths = totalMonths - m + 1;
-      currentPayment = monthlyAnnuityPayment(balance, activeAnnualRate, remainingMonths);
+      const contractualRemaining = totalMonths - m + 1;
+      let targetMonths = contractualRemaining;
+      if (extraMode === 'plazo' && currentPayment > 0) {
+        const r1 = initialRate / 100 / 12;
+        if (r1 > 0 && currentPayment > balance * r1) {
+          const nEff = -Math.log(1 - (balance * r1) / currentPayment) / Math.log(1 + r1);
+          if (Number.isFinite(nEff) && nEff > 0) {
+            targetMonths = Math.min(contractualRemaining, Math.max(1, nEff));
+          }
+        } else if (r1 === 0) {
+          targetMonths = Math.min(contractualRemaining, Math.max(1, balance / currentPayment));
+        }
+      }
+      if (r <= 0) {
+        currentPayment = balance / targetMonths;
+      } else {
+        const factor = Math.pow(1 + r, targetMonths);
+        currentPayment = (balance * (r * factor)) / (factor - 1);
+      }
       phase2MonthlyPayment = round2(currentPayment);
     }
 
@@ -456,7 +492,7 @@ export function calculateMortgage(input = {}) {
   const years = Math.min(40, Math.max(1, Math.round(num(input.years, 25))));
   const fixedRate = Math.max(0, num(input.fixedRate, 2.8));
   const fixedYears = Math.min(years, Math.max(1, Math.round(num(input.fixedYears, 5))));
-  const euribor = Math.max(0, num(input.euribor, 2.4));
+  const euribor = Math.max(-5, num(input.euribor, 2.4));
   const spread = Math.max(0, num(input.spread, 0.65));
   const extraAnnualPayment = Math.max(0, num(input.extraAnnualPayment, 0));
   const extraMode = input.extraMode === 'cuota' ? 'cuota' : 'plazo';

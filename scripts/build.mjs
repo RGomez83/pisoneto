@@ -58,7 +58,7 @@ function buildCloudflareHeaders() {
   Cache-Control: public, max-age=31536000, immutable
 
 /downloads/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=300
 
 /*
   X-Content-Type-Options: nosniff

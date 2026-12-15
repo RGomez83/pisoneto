@@ -59,13 +59,14 @@ function syncPurchaseView() {
 
   const transferBtn = document.getElementById('transfer-rental-btn');
   if (transferBtn) {
-    const url = new URL('/rentabilidad-alquiler/', window.location.origin);
-    url.searchParams.set('purchasePrice', String(res.price));
-    url.searchParams.set('purchaseCosts', String(Math.round(res.totalPurchaseExpenses)));
-    url.searchParams.set('renovationCost', String(Math.round(res.renovationBudget)));
-    url.searchParams.set('hasMortgage', String(res.hasMortgage));
-    url.searchParams.set('mortgageAmount', String(Math.round(res.mortgageAmount)));
-    transferBtn.href = `${url.pathname}${url.search}`;
+    transferBtn.href = '/rentabilidad-alquiler/';
+    transferBtn.dataset.transferPayload = JSON.stringify({
+      purchasePrice: res.price,
+      purchaseCosts: Math.round(res.totalPurchaseExpenses),
+      renovationCost: Math.round(res.renovationBudget),
+      hasMortgage: res.hasMortgage,
+      mortgageAmount: Math.round(res.mortgageAmount),
+    });
   }
 }
 
@@ -90,8 +91,12 @@ function syncRentalView() {
   document.getElementById('kpi-noi').textContent = `NOI: ${formatEur(res.noiAnnual)}/año`;
   document.getElementById('kpi-net-post').textContent = formatPctEs(res.netYieldPostTaxPct);
   document.getElementById('kpi-irpf-tax').textContent = `IRPF: ${formatEur(res.annualIrpfTax)}/año`;
-  document.getElementById('kpi-roce').textContent = formatPctEs(res.roceCashOnCashPct);
-  document.getElementById('kpi-cashflow-mo').textContent = `${formatEur(res.cashflowPostTaxMonthly)}/mes neto`;
+  document.getElementById('kpi-roce').textContent =
+    res.roceCashOnCashPct === null ? 'N/A' : formatPctEs(res.roceCashOnCashPct);
+  document.getElementById('kpi-cashflow-mo').textContent =
+    res.roceCashOnCashPct === null
+      ? `${formatEur(res.cashflowPostTaxMonthly)}/mes (0 € propios)`
+      : `${formatEur(res.cashflowPostTaxMonthly)}/mes neto`;
 
   const badge = document.getElementById('res-rental-verdict');
   if (badge) {
@@ -190,11 +195,17 @@ function syncMortgageView() {
 
   document.getElementById('res-ltv-badge').textContent = `LTV ${formatPctEs(res.ltvPct, 0)}`;
   document.getElementById('kpi-quota-label').textContent =
-    res.type === 'mixta' ? `Cuota tramo fijo (${res.fixedYears} años)` : 'Cuota mensual';
+    res.type === 'mixta'
+      ? `Cuota tramo fijo (${res.fixedYears} años)`
+      : res.extraAnnualPayment > 0 && res.extraMode === 'cuota'
+        ? 'Cuota mensual inicial'
+        : 'Cuota mensual';
   document.getElementById('kpi-phase1').textContent = formatEur(res.phase1MonthlyPayment, true);
   document.getElementById('kpi-phase2').textContent =
     res.type === 'mixta'
-      ? `Tramo variable est.: ${formatEur(res.phase2MonthlyPayment, true)}/mes`
+      ? res.phase2MonthlyPayment === null
+        ? 'Liquidada antes del tramo variable'
+        : `Tramo variable est.: ${formatEur(res.phase2MonthlyPayment, true)}/mes`
       : res.type === 'variable'
         ? `TIN aplicado: ${formatPctEs(res.variableRate, 2)}`
         : `TIN fijo: ${formatPctEs(res.fixedRate, 2)}`;
@@ -289,6 +300,25 @@ function bindCalculator(calcType) {
   const queryValues = readQueryParams();
   if (Object.keys(queryValues).length > 0) {
     applyFormValues(form, queryValues);
+  } else if (calcType === 'rental') {
+    try {
+      const transferred = sessionStorage.getItem('pn_transfer_rental');
+      if (transferred) {
+        applyFormValues(form, JSON.parse(transferred));
+        sessionStorage.removeItem('pn_transfer_rental');
+      }
+    } catch (e) {}
+  }
+
+  const transferBtn = document.getElementById('transfer-rental-btn');
+  if (transferBtn) {
+    transferBtn.addEventListener('click', () => {
+      try {
+        if (transferBtn.dataset.transferPayload) {
+          sessionStorage.setItem('pn_transfer_rental', transferBtn.dataset.transferPayload);
+        }
+      } catch (e) {}
+    });
   }
 
   const defaultCcaa = document.body.getAttribute('data-default-ccaa');

@@ -14,8 +14,9 @@ export const CCAA_TAXES = {
     name: 'Aragón',
     itpBrackets: [
       { upTo: 400000, rate: 8.0 },
-      { upTo: 500000, rate: 8.5 },
-      { upTo: 750000, rate: 9.0 },
+      { upTo: 450000, rate: 8.5 },
+      { upTo: 500000, rate: 9.0 },
+      { upTo: 750000, rate: 9.5 },
       { upTo: Infinity, rate: 10.0 },
     ],
     itpDisplay: '8% - 10%',
@@ -24,10 +25,11 @@ export const CCAA_TAXES = {
     newBuildTaxName: 'IVA',
     newBuildTaxRate: 10.0,
     ajdRate: 1.5,
-    notes: 'Escala progresiva por tramos en ITP desde el 8% hasta el 10%; AJD general del 1,5%.',
+    notes: 'Escala progresiva por tramos (art. 121-1): 8% hasta 400k €, 8,5% hasta 450k €, 9% hasta 500k €, 9,5% hasta 750k € y 10% exceso; AJD general del 1,5%.',
   },
   asturias: {
     name: 'Asturias',
+    itpMode: 'threshold',
     itpBrackets: [
       { upTo: 300000, rate: 8.0 },
       { upTo: 500000, rate: 9.0 },
@@ -39,7 +41,7 @@ export const CCAA_TAXES = {
     newBuildTaxName: 'IVA',
     newBuildTaxRate: 10.0,
     ajdRate: 1.2,
-    notes: 'ITP progresivo (8% hasta 300.000 €, 9% hasta 500.000 € y 10% en adelante); AJD general del 1,2%.',
+    notes: 'Tarifa por umbral sobre toda la base (art. 26): 8% hasta 300.000 €, 9% hasta 500.000 € y 10% si supera 500.000 €; AJD general del 1,2%.',
   },
   canarias: {
     name: 'Canarias',
@@ -57,11 +59,15 @@ export const CCAA_TAXES = {
     itpBrackets: [{ upTo: Infinity, rate: 9.0 }],
     itpDisplay: '9%',
     itpReducedRate: 7.0,
-    itpReducedNote: '7% en vivienda habitual hasta 300.000 € y tipos del 4%-5% para jóvenes o familias numerosas.',
+    itpReducedBrackets: [
+      { upTo: 300000, rate: 7.0 },
+      { upTo: Infinity, rate: 9.0 },
+    ],
+    itpReducedNote: 'Vivienda habitual elegible: 7% hasta 300.000 € y 9% sobre el exceso (y tipos del 4%-5% para jóvenes o familias numerosas).',
     newBuildTaxName: 'IVA',
     newBuildTaxRate: 10.0,
     ajdRate: 1.5,
-    notes: 'Tipo general del 9% en ITP (7% habitual hasta 300.000 €) y AJD del 1,5%.',
+    notes: 'Tipo general del 9% en ITP (en vivienda habitual elegible, 7% hasta 300.000 € y 9% exceso) y AJD del 1,5%.',
   },
   'castilla-y-leon': {
     name: 'Castilla y León',
@@ -106,14 +112,14 @@ export const CCAA_TAXES = {
   },
   ceuta: {
     name: 'Ceuta',
-    itpBrackets: [{ upTo: Infinity, rate: 6.0 }],
-    itpDisplay: '6% (3% bonif.)',
+    itpBrackets: [{ upTo: Infinity, rate: 3.0 }],
+    itpDisplay: '3% (6% bonif. 50%)',
     itpReducedRate: 3.0,
-    itpReducedNote: 'Bonificación del 50% en la cuota del ITP (tipo efectivo del 3%) para residentes y determinados supuestos.',
+    itpReducedNote: 'La bonificación del 50% (art. 57 bis TRLITPAJD) aplica por radicar el inmueble o registro en Ceuta, reduciendo el 6% general al 3% efectivo.',
     newBuildTaxName: 'IPSI',
     newBuildTaxRate: 4.0,
-    ajdRate: 0.5,
-    notes: 'Régimen especial: obra nueva sujeta a IPSI (referencia 4% en transmisiones inmobiliarias) y AJD del 0,5% (bonificable al 50%).',
+    ajdRate: 0.25,
+    notes: 'Régimen especial (art. 57 bis): bonificación del 50% por ubicación del inmueble/registro (ITP efectivo 3%; AJD efectivo 0,25%) y obra nueva sujeta a IPSI (ref. 4%).',
   },
   'comunidad-valenciana': {
     name: 'Comunidad Valenciana',
@@ -132,6 +138,7 @@ export const CCAA_TAXES = {
   },
   extremadura: {
     name: 'Extremadura',
+    itpMode: 'threshold',
     itpBrackets: [
       { upTo: 360000, rate: 8.0 },
       { upTo: 600000, rate: 10.0 },
@@ -143,7 +150,7 @@ export const CCAA_TAXES = {
     newBuildTaxName: 'IVA',
     newBuildTaxRate: 10.0,
     ajdRate: 1.5,
-    notes: 'ITP progresivo por tramos (8%, 10% y 11%) y AJD general del 1,5%.',
+    notes: 'Tarifa por umbral sobre toda la base (art. 36): 8% hasta 360.000 €, 10% hasta 600.000 € y 11% si supera 600.000 €; AJD general del 1,5%.',
   },
   galicia: {
     name: 'Galicia',
@@ -171,7 +178,8 @@ export const CCAA_TAXES = {
     newBuildTaxName: 'IVA',
     newBuildTaxRate: 10.0,
     ajdRate: 1.5,
-    notes: 'ITP progresivo del 8% al 13% según valor del inmueble; AJD general del 1,5%.',
+    ajdThreshold: { fromInclusive: 1000000, rate: 2.0 },
+    notes: 'ITP progresivo por tramos del 8% al 13%; AJD general del 1,5% y del 2,0% si el valor es igual o superior a 1.000.000 € (ATIB art. 17 bis; revisar ajuste art. 56.3 LGT cerca del umbral).',
   },
   'la-rioja': {
     name: 'La Rioja',
@@ -197,14 +205,14 @@ export const CCAA_TAXES = {
   },
   melilla: {
     name: 'Melilla',
-    itpBrackets: [{ upTo: Infinity, rate: 6.0 }],
-    itpDisplay: '6% (3% bonif.)',
+    itpBrackets: [{ upTo: Infinity, rate: 3.0 }],
+    itpDisplay: '3% (6% bonif. 50%)',
     itpReducedRate: 3.0,
-    itpReducedNote: 'Bonificación del 50% en la cuota del ITP (tipo efectivo del 3%) para residentes y requisitos aplicables.',
+    itpReducedNote: 'La bonificación del 50% (art. 57 bis TRLITPAJD) aplica por radicar el inmueble o registro en Melilla, reduciendo el 6% general al 3% efectivo.',
     newBuildTaxName: 'IPSI',
     newBuildTaxRate: 4.0,
-    ajdRate: 0.5,
-    notes: 'Régimen especial: obra nueva sujeta a IPSI (referencia 4%) y AJD del 0,5% (bonificable al 50%).',
+    ajdRate: 0.25,
+    notes: 'Régimen especial (art. 57 bis): bonificación del 50% por ubicación del inmueble/registro (ITP efectivo 3%; AJD efectivo 0,25%) y obra nueva sujeta a IPSI (ref. 4%).',
   },
   murcia: {
     name: 'Murcia',
@@ -214,15 +222,15 @@ export const CCAA_TAXES = {
     itpReducedNote: 'Tipo reducido del 3% para menores de 40 años o familias numerosas en vivienda habitual con límites de valor.',
     newBuildTaxName: 'IVA',
     newBuildTaxRate: 10.0,
-    ajdRate: 2.0,
-    notes: 'ITP general del 7,75% y AJD general del 2,0% en escrituras de obra nueva.',
+    ajdRate: 1.5,
+    notes: 'ITP general del 7,75% y AJD general del 1,5% en escrituras de obra nueva (art. 7).',
   },
   navarra: {
     name: 'Navarra',
     itpBrackets: [{ upTo: Infinity, rate: 6.0 }],
     itpDisplay: '6%',
     itpReducedRate: 4.0,
-    itpReducedNote: 'Tipos reducidos del 4%-5% para vivienda habitual por debajo de determinados umbrales y familias numerosas.',
+    itpReducedNote: 'Tipos reducidos orientativos (5% en vivienda habitual dentro de límites y supuestos concretos; usa tipo manual si aplicas bonificación específica).',
     newBuildTaxName: 'IVA',
     newBuildTaxRate: 10.0,
     ajdRate: 0.5,
@@ -230,14 +238,14 @@ export const CCAA_TAXES = {
   },
   'pais-vasco': {
     name: 'País Vasco',
-    itpBrackets: [{ upTo: Infinity, rate: 7.0 }],
-    itpDisplay: '7% (4% hab.)',
-    itpReducedRate: 4.0,
-    itpReducedNote: 'Tipo reducido del 4% aplicable a la adquisición de vivienda habitual (2,5% en casos bonificados ≤120 m²).',
+    itpBrackets: [{ upTo: Infinity, rate: 4.0 }],
+    itpDisplay: '4% (2,5% bonif.)',
+    itpReducedRate: 2.5,
+    itpReducedNote: 'Tipo bonificado del 2,5% aplicable a vivienda habitual que cumpla requisitos de superficie/valor foral (referencia Bizkaia).',
     newBuildTaxName: 'IVA',
     newBuildTaxRate: 10.0,
-    ajdRate: 0.5,
-    notes: 'Régimen foral (Álava, Bizkaia y Gipuzkoa): 7% general para inversión / segunda residencia, 4% en vivienda habitual y AJD del 0,5%.',
+    ajdRate: 0.0,
+    notes: 'Régimen foral (referencia Bizkaia): 4% en vivienda de segunda mano (2,5% habitual bonificada) y primera transmisión de vivienda nueva sujeta a IVA exenta de AJD (0%).',
   },
 };
 
@@ -246,11 +254,16 @@ export const SORTED_CCAA_ENTRIES = Object.entries(CCAA_TAXES).sort((a, b) =>
 );
 
 export const IRPF_REDUCTIONS = [
-  { value: 50, label: '50% — Régimen general (contrato vivienda habitual post-26/05/2023)' },
-  { value: 60, label: '60% — Contrato anterior a 26/05/2023 o vivienda rehabilitada' },
-  { value: 70, label: '70% — Zona tensionada (inquilino 18-35 años) o alquiler social' },
+  { value: 50, label: '50% — Régimen general vivienda habitual (renta mantenida o transitorio)' },
+  { value: 100, label: '100% — RDL 29/2026: rebaja > 5% (mismo inquilino o bajo índice)' },
+  { value: 95, label: '95% — RDL 29/2026: zona tensionada + joven 18-35 + requisitos' },
   { value: 90, label: '90% — Zona tensionada con rebaja de renta superior al 5% (> 5%)' },
-  { value: 0, label: '0% — Alquiler temporal, turístico o local sin reducción' },
+  { value: 85, label: '85% — RDL 29/2026: rebaja > 5% a joven 18-35 fuera de zona tensionada' },
+  { value: 70, label: '70% — RDL 29/2026 (otros supuestos rebaja > 5%) o alquiler social' },
+  { value: 60, label: '60% — Régimen transitorio (pre-26/05/2023) o vivienda rehabilitada' },
+  { value: 40, label: '40% — RDL 29/2026: subida moderada de renta (tramo reducido)' },
+  { value: 15, label: '15% — RDL 29/2026: subida de renta (tramo mínimo)' },
+  { value: 0, label: '0% — Alquiler temporal, turístico o sin derecho a reducción' },
 ];
 
 export const IRPF_MARGINAL_BRACKETS = [

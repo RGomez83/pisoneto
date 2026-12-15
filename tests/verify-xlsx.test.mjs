@@ -116,7 +116,7 @@ test('XLSX ZIP structure, OOXML parts, styles, sharedStrings, and formulas are v
     const sheetXml = entries.get(`xl/worksheets/sheet${i}.xml`);
     if (i === 1) {
       assert.ok(sheetXml.includes('tabSelected="1"'));
-      assert.ok(sheetXml.includes('SUMIF(Control_Alquileres!'));
+      assert.ok(sheetXml.includes('SUM(Control_Alquileres!E4:E15)'));
     } else {
       assert.ok(sheetXml.includes('tabSelected="0"'));
     }
@@ -168,46 +168,86 @@ test('Excel Gastos_Compra CCAA lookup table matches SORTED_CCAA_ENTRIES (web-Exc
   }
 });
 
-test('Excel Gastos_Compra B16 formula computes exact threshold (Valencia 1.1M=121k) and brackets (Cataluna 700k=71k)', () => {
+test('Excel Gastos_Compra B16/B17 and Proyeccion_30_Anos FV formulas match web engine across edge cases', () => {
   const buf = fs.readFileSync(XLSX_PATH);
   const entries = readZipEntries(buf);
   const sheet2Xml = entries.get('xl/worksheets/sheet2.xml');
+  const sheet4Xml = entries.get('xl/worksheets/sheet4.xml');
   const b16Match = sheet2Xml.match(/<c r="B16"[^>]*><f>([\s\S]*?)<\/f><\/c>/);
-  assert.ok(b16Match, 'Missing B16 formula in Gastos_Compra');
+  const b17Match = sheet2Xml.match(/<c r="B17"[^>]*><f>([\s\S]*?)<\/f><\/c>/);
+  assert.ok(b16Match && b17Match, 'Missing B16/B17 formulas in Gastos_Compra');
 
-  const rawFormula = b16Match[1]
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&');
+  const decode = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const rawB16 = decode(b16Match[1]);
+  const rawB17 = decode(b17Match[1]);
 
-  assert.ok(rawFormula.includes('IF(B5="Comunidad Valenciana",IF(B15<=1000000,B15*0.09,B15*0.11)'));
-  assert.ok(rawFormula.includes('IF(B5="Cataluña",MIN(B15,600000)*0.1+MAX(0,MIN(B15,900000)-600000)*0.11'));
-
-  function evalB16({ ccaa, tipo = 'Segunda mano', perfil = 'General', base }) {
-    const row = SORTED_CCAA_ENTRIES.find(([, info]) => info.name === ccaa)[1];
+  function evalSheet2(formula, { ccaa, tipo = 'Segunda mano', perfil = 'General', price, base = price }) {
+    const found = SORTED_CCAA_ENTRIES.find(([, info]) => info.name === ccaa);
     const IF = (cond, t, f) => (cond ? t : f);
+    const IFERROR = (val, fallback) => (Number.isFinite(val) ? val : fallback);
     const MIN = Math.min;
     const MAX = Math.max;
-    const MATCH = () => 1;
-    const INDEX = (range) => {
+    const MATCH = () => (found ? 1 : NaN);
+    const INDEX = (range, idx) => {
+      if (!Number.isFinite(idx) || !found) return NaN;
+      const row = found[1];
       if (range.includes('$F$')) return row.itpReducedRate / 100;
       if (range.includes('$G$')) return row.newBuildTaxRate / 100;
+      if (range.includes('$H$')) return row.ajdRate / 100;
       return row.itpBrackets[0].rate / 100;
     };
-    const jsExpr = rawFormula
-      .replace(/\$[DEFG]\$5:\$[DEFG]\$23/g, (m) => JSON.stringify(m))
+    const jsExpr = formula
+      .replace(/\$[DEFGH]\$5:\$[DEFGH]\$23/g, (m) => JSON.stringify(m))
       .replace(/\bB5\b/g, JSON.stringify(ccaa))
       .replace(/\bB6\b/g, JSON.stringify(tipo))
       .replace(/\bB7\b/g, JSON.stringify(perfil))
-      .replace(/\bB8\b/g, String(base))
+      .replace(/\bB8\b/g, String(price))
       .replace(/\bB15\b/g, String(base))
       .replace(/<=|>=|<>|=/g, (op) => (op === '=' ? '===' : op === '<>' ? '!==' : op));
-    return Math.round(new Function('IF', 'MIN', 'MAX', 'INDEX', 'MATCH', `return (${jsExpr});`)(IF, MIN, MAX, INDEX, MATCH) * 100) / 100;
+    return (
+      Math.round(
+        new Function('IF', 'IFERROR', 'MIN', 'MAX', 'INDEX', 'MATCH', `return (${jsExpr});`)(
+          IF,
+          IFERROR,
+          MIN,
+          MAX,
+          INDEX,
+          MATCH
+        ) * 100
+      ) / 100
+    );
   }
 
-  assert.equal(evalB16({ ccaa: 'Comunidad Valenciana', base: 1100000 }), 121000);
-  assert.equal(evalB16({ ccaa: 'Comunidad Valenciana', base: 1000000 }), 90000);
-  assert.equal(evalB16({ ccaa: 'Cataluña', base: 700000 }), 71000);
-  assert.equal(evalB16({ ccaa: 'Madrid', base: 280000 }), 16800);
+  // Exact web-Excel parity checks across all audited edge cases
+  assert.equal(evalSheet2(rawB16, { ccaa: 'Comunidad Valenciana', price: 1100000 }), 121000);
+  assert.equal(evalSheet2(rawB16, { ccaa: 'Comunidad Valenciana', price: 1000000 }), 90000);
+  assert.equal(evalSheet2(rawB16, { ccaa: 'Cataluña', price: 650000, base: 700000 }), 71000);
+  assert.equal(evalSheet2(rawB16, { ccaa: 'Aragón', price: 500000 }), 40750);
+  assert.equal(evalSheet2(rawB16, { ccaa: 'Aragón', price: 600000 }), 50250);
+  assert.equal(evalSheet2(rawB16, { ccaa: 'Asturias', price: 400000 }), 36000);
+  assert.equal(evalSheet2(rawB16, { ccaa: 'Extremadura', price: 500000 }), 50000);
+  assert.equal(evalSheet2(rawB16, { ccaa: 'Cantabria', perfil: 'Reducido', price: 400000 }), 30000);
+  assert.equal(evalSheet2(rawB16, { ccaa: 'Ceuta', price: 200000 }), 6000);
+  assert.equal(evalSheet2(rawB16, { ccaa: 'País Vasco', price: 200000 }), 8000);
+  assert.equal(evalSheet2(rawB16, { ccaa: 'Catalunya', price: 200000 }), 0); // IFERROR safe on typo
+
+  // AJD checks (B17)
+  assert.equal(evalSheet2(rawB17, { ccaa: 'Murcia', tipo: 'Obra nueva', price: 200000 }), 3000);
+  assert.equal(evalSheet2(rawB17, { ccaa: 'Islas Baleares', tipo: 'Obra nueva', price: 1100000 }), 22000);
+  assert.equal(evalSheet2(rawB17, { ccaa: 'Madrid', tipo: 'Obra nueva', price: 200000, base: 250000 }), 1875);
+  assert.equal(evalSheet2(rawB17, { ccaa: 'Ceuta', tipo: 'Obra nueva', price: 200000 }), 500);
+  assert.equal(evalSheet2(rawB17, { ccaa: 'País Vasco', tipo: 'Obra nueva', price: 200000 }), 0);
+
+  // Verify Proyeccion_30_Anos uses exact FV ending balance reaching 0 at maturity (Year 25 = row 30)
+  assert.ok(sheet4Xml.includes('FV(Analisis_Alquiler!$E$14/12,A30*12,Analisis_Alquiler!$E$16,-Analisis_Alquiler!$B$8)'));
+  const r = 0.0285 / 12;
+  const pv = 176000;
+  const pmt = (pv * (r * Math.pow(1 + r, 300))) / (Math.pow(1 + r, 300) - 1);
+  const excelFv = (rate, nper, payment, present) =>
+    -(present * Math.pow(1 + rate, nper) + payment * ((Math.pow(1 + rate, nper) - 1) / rate));
+  const balYr1 = Math.max(0, excelFv(r, 12, pmt, -pv));
+  const interestYr1 = Math.round((pmt * 12 - (pv - balYr1)) * 100) / 100;
+  const balYr25 = Math.round(Math.max(0, excelFv(r, 300, pmt, -pv)) * 100) / 100;
+  assert.equal(interestYr1, 4952.34);
+  assert.equal(balYr25, 0);
 });

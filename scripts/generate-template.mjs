@@ -343,11 +343,36 @@ function buildBracketsExcelExpr(baseRef, brackets, mode = 'marginal') {
 }
 
 function buildExcelGeneralItpExpr(baseRef, ccaaRef) {
-  let fallback = `${baseRef}*INDEX($E$5:$E$23,MATCH(${ccaaRef},$D$5:$D$23,0))`;
+  let fallback = `${baseRef}*IFERROR(INDEX($E$5:$E$23,MATCH(${ccaaRef},$D$5:$D$23,0)),0)`;
   const multi = SORTED_CCAA_ENTRIES.filter(([, info]) => info.itpBrackets.length > 1);
   for (let i = multi.length - 1; i >= 0; i--) {
     const [, info] = multi[i];
     const expr = buildBracketsExcelExpr(baseRef, info.itpBrackets, info.itpMode || 'marginal');
+    fallback = `IF(${ccaaRef}="${info.name}",${expr},${fallback})`;
+  }
+  return fallback;
+}
+
+function buildExcelReducedItpExpr(baseRef, ccaaRef) {
+  let fallback = `${baseRef}*IFERROR(INDEX($F$5:$F$23,MATCH(${ccaaRef},$D$5:$D$23,0)),0)`;
+  const multiRed = SORTED_CCAA_ENTRIES.filter(
+    ([, info]) => Array.isArray(info.itpReducedBrackets) && info.itpReducedBrackets.length > 1
+  );
+  for (let i = multiRed.length - 1; i >= 0; i--) {
+    const [, info] = multiRed[i];
+    const expr = buildBracketsExcelExpr(baseRef, info.itpReducedBrackets, 'marginal');
+    fallback = `IF(${ccaaRef}="${info.name}",${expr},${fallback})`;
+  }
+  return fallback;
+}
+
+function buildExcelAjdExpr(baseRef, ccaaRef) {
+  let fallback = `${baseRef}*IFERROR(INDEX($H$5:$H$23,MATCH(${ccaaRef},$D$5:$D$23,0)),0)`;
+  const threshAjd = SORTED_CCAA_ENTRIES.filter(([, info]) => Boolean(info.ajdThreshold));
+  for (let i = threshAjd.length - 1; i >= 0; i--) {
+    const [, info] = threshAjd[i];
+    const { fromInclusive, rate } = info.ajdThreshold;
+    const expr = `IF(${baseRef}>=${fromInclusive},${baseRef}*${rate / 100},${baseRef}*${info.ajdRate / 100})`;
     fallback = `IF(${ccaaRef}="${info.name}",${expr},${fallback})`;
   }
   return fallback;
@@ -387,8 +412,8 @@ export function buildWorkbook() {
 
   s1.set(5, 3, 'Rentas Esperadas (año)', 14);
   s1.formula(5, 4, 'Control_Alquileres!D16', 10);
-  s1.set(6, 3, 'Rentas Reales Cobradas (YTD)', 14);
-  s1.formula(6, 4, 'SUMIF(Control_Alquileres!F4:F15,"Cobrado",Control_Alquileres!E4:E15)', 15);
+  s1.set(6, 3, 'Rentas Reales Cobradas (YTD, incl. parciales)', 14);
+  s1.formula(6, 4, 'SUM(Control_Alquileres!E4:E15)', 15);
   s1.set(7, 3, 'Gastos Deducibles Registrados', 14);
   s1.formula(7, 4, 'Control_Alquileres!K16', 10);
   s1.set(8, 3, 'Cashflow Real Acumulado (Control)', 14);
@@ -435,17 +460,17 @@ export function buildWorkbook() {
 
   s2.set(14, 0, 'DESGLOSE FISCAL Y DE FORMALIZACIÓN', 3);
   s2.merge('A14:B14');
-  s2.set(15, 0, 'Base imponible ITP (Mayor entre precio y Catastro)', 9);
-  s2.formula(15, 1, 'IF(B6="Segunda mano",MAX(B8,B9),B8)', 10);
+  s2.set(15, 0, 'Base imponible ITP / AJD (Mayor entre precio y Catastro)', 9);
+  s2.formula(15, 1, 'MAX(B8,B9)', 10);
   s2.set(16, 0, 'Impuesto Principal (ITP o IVA/IGIC/IPSI)', 9);
   s2.formula(
     16,
     1,
-    `IF(B6="Segunda mano",IF(B7="Reducido",B15*INDEX($F$5:$F$23,MATCH(B5,$D$5:$D$23,0)),${buildExcelGeneralItpExpr('B15', 'B5')}),B8*INDEX($G$5:$G$23,MATCH(B5,$D$5:$D$23,0)))`,
+    `IF(B6="Segunda mano",IF(B7="Reducido",${buildExcelReducedItpExpr('B15', 'B5')},${buildExcelGeneralItpExpr('B15', 'B5')}),B8*IFERROR(INDEX($G$5:$G$23,MATCH(B5,$D$5:$D$23,0)),0))`,
     10
   );
   s2.set(17, 0, 'AJD Obra Nueva (0 € en segunda mano)', 9);
-  s2.formula(17, 1, 'IF(B6="Obra nueva",B8*INDEX($H$5:$H$23,MATCH(B5,$D$5:$D$23,0)),0)', 10);
+  s2.formula(17, 1, `IF(B6="Obra nueva",${buildExcelAjdExpr('B15', 'B5')},0)`, 10);
   s2.set(18, 0, 'Notaría + Registro + Gestoría compraventa', 9);
   s2.formula(18, 1, 'MIN(1650,MAX(600,480+B8*0.0022))+MIN(950,MAX(380,260+B8*0.0014))+350', 10);
   s2.set(19, 0, 'Tasación hipoteca (Ley 5/2019)', 9);
@@ -493,7 +518,7 @@ export function buildWorkbook() {
   s3.set(8, 0, 'Importe Hipoteca', 9);
   s3.formula(8, 1, 'Gastos_Compra!B22', 10);
   s3.set(9, 0, 'Capital propio invertido', 9);
-  s3.formula(9, 1, 'MAX(1,B7-B8)', 10);
+  s3.formula(9, 1, 'MAX(0,B7-B8)', 10);
 
   s3.set(11, 0, 'INGRESOS Y GASTOS DE EXPLOTACIÓN', 3);
   s3.merge('A11:B11');
@@ -536,11 +561,11 @@ export function buildWorkbook() {
   s3.set(15, 3, 'Plazo hipoteca (años)', 9);
   s3.set(15, 4, 25, 8);
   s3.set(16, 3, 'Cuota mensual hipoteca', 9);
-  s3.formula(16, 4, 'IF(B8>0,PMT(E14/12,E15*12,-B8),0)', 10);
+  s3.formula(16, 4, 'IF(AND(B8>0,E15>0),PMT(E14/12,E15*12,-B8),0)', 10);
   s3.set(17, 3, 'Cuota anual hipoteca', 9);
   s3.formula(17, 4, 'E16*12', 10);
-  s3.set(18, 3, 'Intereses deducibles Año 1 (aprox.)', 9);
-  s3.formula(18, 4, 'MIN(B18,B8*E14)', 10);
+  s3.set(18, 3, 'Intereses deducibles Año 1 (prorrateados)', 9);
+  s3.formula(18, 4, 'IF(AND(B8>0,E15>0),MIN(B18,(E17-(B8-MAX(0,FV(E14/12,12,E16,-B8))))*(B16/12)),0)', 10);
 
   s3.set(20, 3, '% Valor construcción (amortización 3%)', 9);
   s3.set(20, 4, 0.7, 7);
@@ -548,10 +573,10 @@ export function buildWorkbook() {
   s3.formula(21, 4, '(B5+Gastos_Compra!B21)*E20*0.03+Gastos_Compra!B11*0.03', 10);
   s3.set(22, 3, 'Tipo marginal IRPF', 9);
   s3.set(22, 4, 0.3, 7);
-  s3.set(23, 3, 'Reducción IRPF (50%, 60%, 70%, 90% o 0%)', 9);
+  s3.set(23, 3, 'Reducción IRPF (0% a 100%, RDL 29/2026 o transitorio)', 9);
   s3.set(23, 4, 0.5, 7);
-  s3.set(24, 3, 'Base imponible IRPF reducida', 9);
-  s3.formula(24, 4, 'MAX(0,B18-E12-E18-E21)*(1-E23)', 10);
+  s3.set(24, 3, 'Base imponible IRPF reducida (prorrateada, sin provisión)', 9);
+  s3.formula(24, 4, 'MAX(0,B18-((E5*12+E6+E7+E10*12+E11)*(B16/12)+B18*E8)-E18-E21*(B16/12))*(1-E23)', 10);
   s3.set(25, 3, 'Impuesto IRPF anual estimado', 18);
   s3.formula(25, 4, 'E24*E22', 19);
 
@@ -612,20 +637,29 @@ export function buildWorkbook() {
     s4.formula(r, 3, yr === 1 ? 'Analisis_Alquiler!E12' : `D${prevR}*(1+$G$2)`, 10);
     // NOI
     s4.formula(r, 4, `C${r}-D${r}`, 10);
-    // Cuota Hipoteca (only while year <= plazo and balance > 0)
-    if (yr === 1) {
-      s4.formula(r, 5, 'IF(A6<=Analisis_Alquiler!$E$15,Analisis_Alquiler!$E$17,0)', 10);
-      s4.formula(r, 6, 'IF(F6>0,Analisis_Alquiler!$B$8*Analisis_Alquiler!$E$14,0)', 10);
-      s4.formula(r, 7, 'MIN(Analisis_Alquiler!$B$8,MAX(0,F6-G6))', 10);
-      s4.formula(r, 8, 'MAX(0,Analisis_Alquiler!$B$8-H6)', 10);
-    } else {
-      s4.formula(r, 5, `IF(AND(A${r}<=Analisis_Alquiler!$E$15,I${prevR}>0),MIN(I${prevR}*(1+Analisis_Alquiler!$E$14),Analisis_Alquiler!$E$17),0)`, 10);
-      s4.formula(r, 6, `IF(F${r}>0,I${prevR}*Analisis_Alquiler!$E$14,0)`, 10);
-      s4.formula(r, 7, `MIN(I${prevR},MAX(0,F${r}-G${r}))`, 10);
-      s4.formula(r, 8, `MAX(0,I${prevR}-H${r})`, 10);
-    }
-    // IRPF Est.
-    s4.formula(r, 9, `MAX(0,E${r}-G${r}-Analisis_Alquiler!$E$21)*(1-Analisis_Alquiler!$E$23)*Analisis_Alquiler!$E$22`, 10);
+    // Exact monthly French amortization schedule via FV (ends cleanly at 0.00 at maturity)
+    const prevBalRef = yr === 1 ? 'Analisis_Alquiler!$B$8' : `I${prevR}`;
+    s4.formula(
+      r,
+      5,
+      `IF(AND(A${r}<=Analisis_Alquiler!$E$15,Analisis_Alquiler!$B$8>0,Analisis_Alquiler!$E$15>0),Analisis_Alquiler!$E$17,0)`,
+      10
+    );
+    s4.formula(
+      r,
+      8,
+      `IF(AND(A${r}<=Analisis_Alquiler!$E$15,Analisis_Alquiler!$B$8>0,Analisis_Alquiler!$E$15>0),MAX(0,FV(Analisis_Alquiler!$E$14/12,A${r}*12,Analisis_Alquiler!$E$16,-Analisis_Alquiler!$B$8)),0)`,
+      10
+    );
+    s4.formula(r, 7, `IF(F${r}>0,MAX(0,${prevBalRef}-I${r}),0)`, 10);
+    s4.formula(r, 6, `IF(F${r}>0,MAX(0,F${r}-H${r}),0)`, 10);
+    // IRPF Est. (prorated by rented fraction and excluding non-deductible maintenance provision)
+    s4.formula(
+      r,
+      9,
+      `MAX(0,C${r}-(D${r}-C${r}*Analisis_Alquiler!$E$9)*(Analisis_Alquiler!$B$16/12)-G${r}*(Analisis_Alquiler!$B$16/12)-Analisis_Alquiler!$E$21*(Analisis_Alquiler!$B$16/12))*(1-Analisis_Alquiler!$E$23)*Analisis_Alquiler!$E$22`,
+      10
+    );
     // Cashflow Neto
     s4.formula(r, 10, `E${r}-F${r}-J${r}`, 10);
     // Patrimonio Neto (Valor - Saldo)
@@ -633,7 +667,12 @@ export function buildWorkbook() {
     // Cashflow Acumulado
     s4.formula(r, 12, yr === 1 ? `K${r}` : `M${prevR}+K${r}`, 10);
     // ROI Total % = (Patrimonio Neto + Cashflow Acum - Capital Propio) / Capital Propio
-    s4.formula(r, 13, `(L${r}+M${r}-Analisis_Alquiler!$B$9)/Analisis_Alquiler!$B$9`, 11);
+    s4.formula(
+      r,
+      13,
+      `IF(Analisis_Alquiler!$B$9>0,(L${r}+M${r}-Analisis_Alquiler!$B$9)/Analisis_Alquiler!$B$9,0)`,
+      11
+    );
   }
 
   // 5. Control_Alquileres

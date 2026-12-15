@@ -283,3 +283,125 @@ test('Rental yield computes maxOfferPrice, dual IRPF comparison (0% vs 50%), and
   assert.ok(res.stressTest.minus1Month < res.cashflowPostTaxMonthly);
   assert.ok(res.stressTest.combined < res.stressTest.ratePlus1Pct);
 });
+
+test('All regional 2026 tax edge cases match BOE/foral sources exactly', () => {
+  // Aragón 5 marginal brackets: 500k -> 40,750; 600k -> 50,250
+  assert.equal(calculatePurchaseCosts({ ccaa: 'aragon', price: 500000 }).primaryTaxAmount, 40750);
+  assert.equal(calculatePurchaseCosts({ ccaa: 'aragon', price: 600000 }).primaryTaxAmount, 50250);
+
+  // Asturias threshold: 400k -> 9% full base = 36,000
+  assert.equal(calculatePurchaseCosts({ ccaa: 'asturias', price: 400000 }).primaryTaxAmount, 36000);
+
+  // Extremadura threshold: 500k -> 10% full base = 50,000
+  assert.equal(calculatePurchaseCosts({ ccaa: 'extremadura', price: 500000 }).primaryTaxAmount, 50000);
+
+  // Murcia obra nueva 200k: AJD 1.5% = 3,000
+  assert.equal(calculatePurchaseCosts({ ccaa: 'murcia', propertyType: 'obra-nueva', price: 200000 }).ajdAmount, 3000);
+
+  // Baleares obra nueva 1.1M: AJD 2% = 22,000
+  assert.equal(calculatePurchaseCosts({ ccaa: 'baleares', propertyType: 'obra-nueva', price: 1100000 }).ajdAmount, 22000);
+
+  // Ceuta & Melilla art. 57 bis: 200k -> ITP 6,000; obra nueva AJD 500
+  for (const city of ['ceuta', 'melilla']) {
+    assert.equal(calculatePurchaseCosts({ ccaa: city, price: 200000 }).primaryTaxAmount, 6000);
+    assert.equal(calculatePurchaseCosts({ ccaa: city, propertyType: 'obra-nueva', price: 200000 }).ajdAmount, 500);
+  }
+
+  // País Vasco (Bizkaia ref): 200k -> ITP 8,000; obra nueva AJD 0
+  assert.equal(calculatePurchaseCosts({ ccaa: 'pais-vasco', price: 200000 }).primaryTaxAmount, 8000);
+  assert.equal(calculatePurchaseCosts({ ccaa: 'pais-vasco', propertyType: 'obra-nueva', price: 200000 }).ajdAmount, 0);
+
+  // Madrid obra nueva 200k price / 250k Catastro: IVA 20,000 (on price), AJD 1,875 (on Catastro)
+  const madNew = calculatePurchaseCosts({ ccaa: 'madrid', propertyType: 'obra-nueva', price: 200000, cadastralRefValue: 250000 });
+  assert.equal(madNew.primaryTaxAmount, 20000);
+  assert.equal(madNew.ajdAmount, 1875);
+
+  // Cantabria reduced habitual 400k: 300k*7% + 100k*9% = 30,000
+  assert.equal(calculatePurchaseCosts({ ccaa: 'cantabria', buyerProfile: 'reducido', price: 400000 }).primaryTaxAmount, 30000);
+});
+
+test('Rental IRPF supports RDL 29/2026 95% reduction, vacancy proration, non-deductible maintenance provision, and null ROCE', () => {
+  // RDL 29/2026 95% reduction: 10,000 net before reduction at 30% marginal -> 150 IRPF
+  const rdl95 = calculateRentalYield({
+    purchasePrice: 100000,
+    purchaseCosts: 0,
+    monthlyRent: 10000 / 12,
+    occupancyMonths: 12,
+    buildingValueRatio: 0,
+    hasMortgage: false,
+    irpfMarginalRate: 30,
+    irpfReductionPct: 95,
+  });
+  assert.equal(rdl95.annualIrpfTax, 150);
+
+  // Vacancy proration: 100k, 100% construction, 1000/mo for 6 months, 100/mo community, 0% reduction, 30% marginal -> 1,170 IRPF
+  const vac = calculateRentalYield({
+    purchasePrice: 100000,
+    purchaseCosts: 0,
+    monthlyRent: 1000,
+    occupancyMonths: 6,
+    communityMonthly: 100,
+    buildingValueRatio: 100,
+    hasMortgage: false,
+    irpfMarginalRate: 30,
+    irpfReductionPct: 0,
+  });
+  assert.equal(vac.annualIrpfTax, 1170);
+
+  // Maintenance provision is NOT tax-deductible: 12k rent, 10% provision, 0% amort, 0% reduction, 30% marginal -> 3,600 IRPF
+  const prov = calculateRentalYield({
+    purchasePrice: 100000,
+    purchaseCosts: 0,
+    monthlyRent: 1000,
+    occupancyMonths: 12,
+    maintenancePct: 10,
+    buildingValueRatio: 0,
+    hasMortgage: false,
+    irpfMarginalRate: 30,
+    irpfReductionPct: 0,
+  });
+  assert.equal(prov.annualIrpfTax, 3600);
+
+  // 100% financed (0 own capital) -> ROCE is null (not inflated by dividing by 1)
+  const zeroOwn = calculateRentalYield({
+    purchasePrice: 100000,
+    purchaseCosts: 0,
+    monthlyRent: 1000,
+    hasMortgage: true,
+    mortgageAmount: 100000,
+  });
+  assert.equal(zeroOwn.ownCapitalInvested, 0);
+  assert.equal(zeroOwn.roceCashOnCashPct, null);
+});
+
+test('Mortgage handles negative Euribor and mixta extraMode=plazo without undoing term reduction', () => {
+  // Negative Euribor -0.50% + 1.00% spread = 0.50% TIN -> 598.38/mo, 15,416.45 total interest
+  const negEur = calculateMortgage({
+    type: 'variable',
+    loanAmount: 200000,
+    years: 30,
+    euribor: -0.5,
+    spread: 1.0,
+    extraAnnualPayment: 0,
+  });
+  assert.equal(negEur.variableRate, 0.5);
+  assert.ok(Math.abs(negEur.phase1MonthlyPayment - 598.38) < 0.05);
+  assert.ok(Math.abs(negEur.totalInterest - 15416.45) < 1.0);
+
+  // Mixta 3% fixed 5 yrs -> 3% variable with 2,500/yr extra (plazo): stays 843.21/mo, 262 months, 72,796.42 interest
+  const mixtaKeep = calculateMortgage({
+    type: 'mixta',
+    loanAmount: 200000,
+    years: 30,
+    fixedRate: 3.0,
+    fixedYears: 5,
+    euribor: 2.0,
+    spread: 1.0,
+    extraAnnualPayment: 2500,
+    extraMode: 'plazo',
+  });
+  assert.ok(Math.abs(mixtaKeep.phase1MonthlyPayment - 843.21) < 0.05);
+  assert.ok(Math.abs(mixtaKeep.phase2MonthlyPayment - 843.21) < 0.05);
+  assert.equal(mixtaKeep.monthsUsed, 262);
+  assert.ok(Math.abs(mixtaKeep.totalInterest - 72796.42) < 2.0);
+});
