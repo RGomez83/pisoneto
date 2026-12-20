@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PisoNeto — Calculadora Inmobiliaria España</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="sp-header">
+    <div class="sp-brand">
+      <span class="sp-logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="18" height="18" fill="none">
+          <path d="M5 17l11-9 11 9" stroke="#34D399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M9.5 15.5V25h13v-9.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M14 25v-5.5h4V25" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <div class="sp-brand-text">
+        <strong>PisoNeto</strong>
+        <span>Panel Inmobiliario 2026 · España</span>
+      </div>
+    </div>
+    <div class="sp-header-actions">
+      <button type="button" class="sp-icon-btn" id="sp-reset-btn" title="Restablecer valores por defecto" aria-label="Restablecer valores">↺</button>
+      <button type="button" class="sp-icon-btn" id="sp-theme-btn" title="Cambiar modo claro u oscuro" aria-label="Cambiar tema">☾</button>
+    </div>
+  </header>
+
+  <section class="sp-saved-bar" aria-label="Guardar escenario de vivienda">
+    <div class="sp-saved-head">
+      <span class="sp-saved-label">Escenario actual · <strong id="sp-active-price-label">220.000 €</strong></span>
+      <button type="button" class="sp-mini-btn is-accent" id="sp-toggle-save">+ Guardar piso</button>
+    </div>
+    <form class="sp-save-form" id="sp-save-form" hidden>
+      <input type="text" id="sp-save-name" maxlength="32" placeholder="Ej. Eixample 220k · 3 hab" aria-label="Nombre del piso" required>
+      <button type="submit" class="sp-mini-btn is-primary">Guardar</button>
+      <button type="button" class="sp-mini-btn" id="sp-cancel-save">Cancelar</button>
+    </form>
+  </section>
+
+  <nav class="sp-tabs" role="tablist" aria-label="Calculadoras inmobiliarias">
+    <button type="button" role="tab" class="sp-tab is-active" data-tab="compra" aria-selected="true">Compra</button>
+    <button type="button" role="tab" class="sp-tab" data-tab="alquiler" aria-selected="false">Alquiler</button>
+    <button type="button" role="tab" class="sp-tab" data-tab="comparar" aria-selected="false">Mis pisos (<span id="sp-saved-count">0</span>/5)</button>
+  </nav>
+
+  <main class="sp-main">
+    <!-- TAB 1: COMPRA + HIPOTECA -->
+    <section class="sp-tab-view" id="view-compra" data-view="compra">
+      <section class="sp-summary-card" aria-live="polite">
+        <div class="sp-summary-top">
+          <span class="sp-region-note" id="sp-compra-badge">Cataluña</span>
+          <span class="sp-pill is-primary" id="sp-compra-pct-pill">11,0% gastos</span>
+        </div>
+
+        <div class="sp-kpi-grid">
+          <div class="sp-kpi is-primary">
+            <span class="sp-kpi-label">Gastos + Impuestos</span>
+            <strong class="sp-kpi-val tabular" id="sp-kpi-expenses">0 €</strong>
+          </div>
+          <div class="sp-kpi">
+            <span class="sp-kpi-label">Ahorro necesario</span>
+            <strong class="sp-kpi-val tabular" id="sp-kpi-cash">0 €</strong>
+          </div>
+          <div class="sp-kpi">
+            <span class="sp-kpi-label">Cuota hipoteca</span>
+            <strong class="sp-kpi-val tabular" id="sp-kpi-quota">0 €/mes</strong>
+          </div>
+          <div class="sp-kpi">
+            <span class="sp-kpi-label">Inversión total</span>
+            <strong class="sp-kpi-val tabular" id="sp-kpi-total">0 €</strong>
+          </div>
+        </div>
+
+        <div class="sp-bar-wrap">
+          <div class="sp-stacked-bar" id="sp-compra-bar" role="img" aria-label="Distribución de efectivo inicial"></div>
+          <div class="sp-legend" id="sp-compra-legend"></div>
+        </div>
+
+        <details class="sp-details">
+          <summary>Ver desglose fiscal y de escritura</summary>
+          <table class="sp-table">
+            <tbody id="sp-compra-rows"></tbody>
+          </table>
+          <p class="sp-footnote" id="sp-compra-note"></p>
+        </details>
+      </section>
+
+      <form class="sp-panel" id="form-compra" novalidate>
+        <div class="sp-grid">
+          <div class="sp-field is-full">
+            <label for="sp-ccaa">Comunidad / Ciudad Autónoma</label>
+            <select id="sp-ccaa"></select>
+          </div>
+          <div class="sp-field">
+            <label for="sp-propertyType">Tipo de vivienda</label>
+            <select id="sp-propertyType">
+              <option value="segunda-mano">Segunda mano</option>
+              <option value="obra-nueva">Obra nueva</option>
+            </select>
+          </div>
+          <div class="sp-field">
+            <label for="sp-buyerProfile">Perfil ITP</label>
+            <select id="sp-buyerProfile">
+              <option value="general">General</option>
+              <option value="reducido">Reducido (simular)</option>
+            </select>
+          </div>
+          <div class="sp-field">
+            <label for="sp-price">Precio compra</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-price" value="220000" step="1000" min="0"><span class="sp-affix">€</span></div>
+          </div>
+          <div class="sp-field">
+            <label for="sp-cadastralRefValue">Valor Catastro (opc.)</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-cadastralRefValue" value="0" step="1000" min="0"><span class="sp-affix">€</span></div>
+          </div>
+          <div class="sp-field">
+            <label for="sp-renovationBudget">Reforma / puesta a punto</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-renovationBudget" value="8000" step="500" min="0"><span class="sp-affix">€</span></div>
+          </div>
+          <div class="sp-field">
+            <label for="sp-agencyFeePct">Agencia comprador</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-agencyFeePct" value="0" step="0.5" min="0" max="10"><span class="sp-affix">%</span></div>
+          </div>
+
+          <div class="sp-field is-full sp-check-row">
+            <label class="sp-check">
+              <input type="checkbox" id="sp-hasMortgage" checked>
+              <span>Financiar con hipoteca</span>
+            </label>
+          </div>
+
+          <div class="sp-field" data-sp-mortgage="true">
+            <label for="sp-mortgageLtvPct">Financiación (LTV)</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-mortgageLtvPct" value="80" step="5" min="0" max="100"><span class="sp-affix">%</span></div>
+          </div>
+          <div class="sp-field" data-sp-mortgage="true">
+            <label for="sp-mortgageTin">TIN hipoteca</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-mortgageTin" value="2.85" step="0.05" min="0" max="15"><span class="sp-affix">%</span></div>
+          </div>
+          <div class="sp-field" data-sp-mortgage="true">
+            <label for="sp-mortgageYears">Plazo</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-mortgageYears" value="25" step="1" min="1" max="40"><span class="sp-affix">años</span></div>
+          </div>
+          <div class="sp-field" data-sp-mortgage="true">
+            <label>Importe hipoteca</label>
+            <div class="sp-readonly tabular" id="sp-loan-display">176.000 €</div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- TAB 2: ALQUILER + IRPF -->
+    <section class="sp-tab-view" id="view-alquiler" data-view="alquiler" hidden>
+      <div class="sp-link-banner" id="sp-rental-sync-note">
+        Vinculado a tu compra: 220.000 € + gastos e hipoteca
+      </div>
+
+      <section class="sp-summary-card" aria-live="polite">
+        <div class="sp-summary-top">
+          <span class="sp-region-note" id="sp-alquiler-subtitle">Alquiler tradicional · IRPF 2026</span>
+          <span class="sp-pill" id="sp-rental-pill">Operación atractiva</span>
+        </div>
+
+        <div class="sp-kpi-grid">
+          <div class="sp-kpi is-primary">
+            <span class="sp-kpi-label">Neta post-IRPF</span>
+            <strong class="sp-kpi-val tabular" id="sp-kpi-net-post">0,0%</strong>
+          </div>
+          <div class="sp-kpi">
+            <span class="sp-kpi-label">Cashflow mensual</span>
+            <strong class="sp-kpi-val tabular" id="sp-kpi-cf">0 €/mes</strong>
+          </div>
+          <div class="sp-kpi">
+            <span class="sp-kpi-label">Rentab. bruta</span>
+            <strong class="sp-kpi-val tabular" id="sp-kpi-gross">0,0%</strong>
+          </div>
+          <div class="sp-kpi">
+            <span class="sp-kpi-label">ROCE (cash-on-cash)</span>
+            <strong class="sp-kpi-val tabular" id="sp-kpi-roce">0,0%</strong>
+          </div>
+        </div>
+
+        <div class="sp-bar-wrap">
+          <div class="sp-stacked-bar" id="sp-rental-bar" role="img" aria-label="Reparto de ingresos de alquiler"></div>
+          <div class="sp-legend" id="sp-rental-legend"></div>
+        </div>
+
+        <div class="sp-callout" id="sp-rooms-callout" hidden></div>
+
+        <div class="sp-offer-strip" id="sp-offer-strip"></div>
+
+        <details class="sp-details">
+          <summary>Ver desglose NOI, IRPF y test de estrés</summary>
+          <table class="sp-table">
+            <tbody id="sp-rental-rows"></tbody>
+          </table>
+          <div class="sp-stress-grid" id="sp-stress-grid"></div>
+        </details>
+      </section>
+
+      <form class="sp-panel" id="form-alquiler" novalidate>
+        <div class="sp-grid">
+          <div class="sp-field">
+            <label for="sp-mode">Modalidad</label>
+            <select id="sp-mode">
+              <option value="tradicional">Vivienda completa</option>
+              <option value="habitaciones">Por habitaciones</option>
+            </select>
+          </div>
+          <div class="sp-field" data-sp-mode="tradicional">
+            <label for="sp-monthlyRent">Alquiler mensual</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-monthlyRent" value="1150" step="25" min="0"><span class="sp-affix">€</span></div>
+          </div>
+          <div class="sp-field" data-sp-mode="habitaciones" hidden>
+            <label for="sp-rooms">Nº habitaciones</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-rooms" value="4" step="1" min="1" max="10"><span class="sp-affix">hab</span></div>
+          </div>
+          <div class="sp-field" data-sp-mode="habitaciones" hidden>
+            <label for="sp-rentPerRoom">Renta / habitación</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-rentPerRoom" value="420" step="10" min="0"><span class="sp-affix">€</span></div>
+          </div>
+          <div class="sp-field">
+            <label for="sp-occupancyMonths">Meses ocupados / año</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-occupancyMonths" value="11.5" step="0.5" min="0" max="12"><span class="sp-affix">mes</span></div>
+          </div>
+          <div class="sp-field">
+            <label for="sp-communityMonthly">Comunidad / mes</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-communityMonthly" value="65" step="5" min="0"><span class="sp-affix">€</span></div>
+          </div>
+          <div class="sp-field">
+            <label for="sp-ibiAnnual">IBI anual</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-ibiAnnual" value="480" step="20" min="0"><span class="sp-affix">€</span></div>
+          </div>
+          <div class="sp-field">
+            <label for="sp-homeInsuranceAnnual">Seguro hogar / año</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-homeInsuranceAnnual" value="260" step="10" min="0"><span class="sp-affix">€</span></div>
+          </div>
+          <div class="sp-field">
+            <label for="sp-defaultInsurancePct">Seguro impago</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-defaultInsurancePct" value="4" step="0.5" min="0" max="15"><span class="sp-affix">%</span></div>
+          </div>
+          <div class="sp-field">
+            <label for="sp-maintenancePct">Provisión mant.</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-maintenancePct" value="5" step="0.5" min="0" max="25"><span class="sp-affix">%</span></div>
+          </div>
+          <div class="sp-field" data-sp-mode="habitaciones" hidden>
+            <label for="sp-utilitiesMonthly">Suministros / mes</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-utilitiesMonthly" value="180" step="10" min="0"><span class="sp-affix">€</span></div>
+          </div>
+          <div class="sp-field is-full">
+            <label for="sp-irpfReductionPct">Reducción IRPF (RDL 29/2026)</label>
+            <select id="sp-irpfReductionPct"></select>
+          </div>
+          <div class="sp-field">
+            <label for="sp-irpfMarginalRate">Tipo marginal IRPF</label>
+            <select id="sp-irpfMarginalRate"></select>
+          </div>
+          <div class="sp-field">
+            <label for="sp-targetNetYieldPct">Objetivo neta pre-IRPF</label>
+            <div class="sp-input-wrap has-suffix"><input type="number" id="sp-targetNetYieldPct" value="6" step="0.5" min="1" max="20"><span class="sp-affix">%</span></div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- TAB 3: MIS PISOS (COMPARADOR HASTA 5) -->
+    <section class="sp-tab-view" id="view-comparar" data-view="comparar" hidden>
+      <div class="sp-compare-toolbar">
+        <span class="sp-region-note">Comparador local (máx. 5 pisos)</span>
+        <select id="sp-sort-saved" class="sp-sort-select" aria-label="Ordenar pisos guardados">
+          <option value="netYield">Mejor rentabilidad neta</option>
+          <option value="cashflow">Mejor cashflow/mes</option>
+          <option value="cashRequired">Menor ahorro inicial</option>
+        </select>
+      </div>
+      <div id="sp-saved-list" class="sp-saved-list"></div>
+    </section>
+  </main>
+
+  <footer class="sp-footer">
+    <a class="sp-cta-link" id="sp-open-web" href="https://pisoneto.com/gastos-compra-vivienda/" target="_blank" rel="noopener">
+      Ver análisis completo en pisoneto.com ↗
+    </a>
+    <span class="sp-privacy-micro">100% local · sin registro · datos vía #hash</span>
+  </footer>
+
+  <div class="sp-toast" id="sp-toast" role="status" aria-live="polite"></div>
+
+  <script src="bundle.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import { MORTGAGE_PRESETS, PURCHASE_PRESETS, RENTAL_PRESETS } from '../data/taxes.mjs';
 import { calculateMortgage, calculateMortgageEffort, calculatePurchaseCosts, calculateRentalYield } from '../lib/calculators.mjs';
-import { applyFormValues, buildShareUrl, formatEur, formatPctEs, initThemeAndNav, readFormValues, readQueryParams, renderBreakdownRows, setBarSegments, showToast } from './app.js';
+import { applyFormValues, buildShareUrl, formatEur, formatPctEs, initThemeAndNav, readFormValues, readHashParams, readQueryParams, renderBreakdownRows, setBarSegments, showToast } from './app.js';
 
 function syncPurchaseView() {
   const form = document.getElementById('calc-form');
@@ -297,8 +297,17 @@ function bindCalculator(calcType) {
           : syncEffortView;
 
   const defaultValues = readFormValues(form);
+  const hashValues = readHashParams();
   const queryValues = readQueryParams();
-  if (Object.keys(queryValues).length > 0) {
+  const hasHash = Object.keys(hashValues).length > 0;
+  const hasQuery = Object.keys(queryValues).length > 0;
+
+  if (hasHash) {
+    applyFormValues(form, hashValues);
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch (e) {}
+  } else if (hasQuery) {
     applyFormValues(form, queryValues);
   } else if (calcType === 'rental') {
     try {
@@ -322,7 +331,7 @@ function bindCalculator(calcType) {
   }
 
   const defaultCcaa = document.body.getAttribute('data-default-ccaa');
-  if (defaultCcaa && !queryValues.ccaa) {
+  if (defaultCcaa && !hashValues.ccaa && !queryValues.ccaa) {
     applyFormValues(form, { ccaa: defaultCcaa });
   }
 

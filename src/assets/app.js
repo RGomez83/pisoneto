@@ -63,9 +63,10 @@ export function applyFormValues(form, values) {
 
 const STRING_PARAM_KEYS = new Set(['ccaa', 'propertyType', 'buyerProfile', 'mode', 'type', 'extraMode']);
 
-export function readQueryParams() {
-  const params = new URLSearchParams(window.location.search);
+function parseUrlParams(raw) {
   const out = {};
+  if (!raw || !raw.includes('=')) return out;
+  const params = new URLSearchParams(raw);
   params.forEach((value, key) => {
     if (value === 'true') out[key] = true;
     else if (value === 'false') out[key] = false;
@@ -76,6 +77,14 @@ export function readQueryParams() {
     }
   });
   return out;
+}
+
+export function readQueryParams() {
+  return parseUrlParams(window.location.search.replace(/^\?/, ''));
+}
+
+export function readHashParams() {
+  return parseUrlParams(window.location.hash.replace(/^#/, ''));
 }
 
 export function buildShareUrl(values) {

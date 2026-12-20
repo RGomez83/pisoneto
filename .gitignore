@@ -1,4 +1,7 @@
 dist/
+extension/dist/
+extension/pisoneto-extension.zip
 node_modules/
 .DS_Store
+Thumbs.db
 *.log

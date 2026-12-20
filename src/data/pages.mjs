@@ -552,6 +552,10 @@ const BASE_PAGES = [
         heading: '3. Alojamiento estático y contacto',
         body: 'Esta web estática se sirve a través de GitHub Pages (CDN Fastly) con resolución DNS en Cloudflare, que pueden registrar métricas técnicas estándar de red (como cabeceras HTTP agregadas para seguridad y protección DDoS). Para cualquier consulta puedes escribir a hola@pisoneto.com.',
       },
+      {
+        heading: '4. Extensión de navegador PisoNeto (Chrome y Edge)',
+        body: 'La extensión oficial de panel lateral PisoNeto para Google Chrome y Microsoft Edge funciona 100% en local y offline. Solo solicita los permisos mínimos "sidePanel" (para abrir el panel lateral) y "storage" (para guardar localmente en chrome.storage.local tu Comunidad Autónoma preferida, el tema claro/oscuro, tus últimos valores y hasta 5 pisos guardados para comparar). No solicita permisos de acceso a páginas web (cero host_permissions), no lee el contenido de tus pestañas ni tu historial de navegación y no envía telemetría ni datos financieros a ningún servidor. Cuando pulsas "Ver análisis completo en pisoneto.com", tus importes se pasan únicamente mediante el fragmento de URL (#hash), que los navegadores nunca transmiten a los servidores web.',
+      },
     ],
   },
 ];
