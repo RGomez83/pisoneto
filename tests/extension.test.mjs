@@ -74,6 +74,8 @@ test('Extension build produces valid MV3 manifest, JS bundle, PNG assets, and ZI
   assert.doesNotMatch(bundle, /chrome\.tabs|chrome\.scripting|fetch\(/);
   assert.match(bundle, /https:\/\/pisoneto\.com\/gastos-compra-vivienda\/#/);
   assert.match(bundle, /https:\/\/pisoneto\.com\/rentabilidad-alquiler\/#/);
+  assert.match(bundle, /otherAnnual:\s*'0'/);
+  assert.match(bundle, /buildingValueRatio:\s*'70'/);
 
   // 3. Icons and promotional tile PNG dimensions
   for (const size of [16, 32, 48, 128]) {
@@ -88,6 +90,10 @@ test('Extension build produces valid MV3 manifest, JS bundle, PNG assets, and ZI
   const promo = readPngHeader(path.join(EXT_STORE, 'promo-440x280.png'));
   assert.equal(promo.width, 440);
   assert.equal(promo.height, 280);
+
+  const shot = readPngHeader(path.join(EXT_STORE, 'screenshot-1280x800.png'));
+  assert.equal(shot.width, 1280);
+  assert.equal(shot.height, 800);
 
   // 4. ZIP integrity & root-relative paths
   const zipBuf = fs.readFileSync(EXT_ZIP);

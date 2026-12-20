@@ -127,7 +127,7 @@ function syncRentalView() {
     { label: 'Gastos anuales (OPEX: comunidad, IBI, seguros, mant.)', value: `-${formatEur(res.totalOpexAnnual)}/año` },
     { label: 'NOI (Beneficio operativo antes de deuda e IRPF)', value: `${formatEur(res.noiAnnual)}/año`, total: true },
     { label: res.hasMortgage ? `Cuota hipoteca (${formatEur(res.monthlyMortgage)}/mes)` : 'Sin hipoteca', value: `-${formatEur(res.annualMortgage)}/año` },
-    { label: 'Amortización fiscal 3% construcción (deducible)', value: `${formatEur(res.annualFiscalAmortization)}/año` },
+    { label: 'Amortización fiscal est. 3% construcción (orientativa sin catastro)', value: `${formatEur(res.annualFiscalAmortization)}/año` },
     { label: `Base imponible IRPF tras reducción (${values.irpfReductionPct}%)`, value: `${formatEur(res.taxableBaseIrpf)}/año` },
     { label: `IRPF estimado (${values.irpfMarginalRate}%)`, value: `-${formatEur(res.annualIrpfTax)}/año` },
     {

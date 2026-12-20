@@ -138,7 +138,6 @@ export const CCAA_TAXES = {
   },
   extremadura: {
     name: 'Extremadura',
-    itpMode: 'threshold',
     itpBrackets: [
       { upTo: 360000, rate: 8.0 },
       { upTo: 600000, rate: 10.0 },
@@ -150,7 +149,7 @@ export const CCAA_TAXES = {
     newBuildTaxName: 'IVA',
     newBuildTaxRate: 10.0,
     ajdRate: 1.5,
-    notes: 'Tarifa por umbral sobre toda la base (art. 36): 8% hasta 360.000 €, 10% hasta 600.000 € y 11% si supera 600.000 €; AJD general del 1,5%.',
+    notes: 'Escala progresiva por tramos (D.L. 1/2018, art. 36): 8% hasta 360.000 €, 10% entre 360.000 € y 600.000 €, y 11% sobre el exceso; AJD general del 1,5%.',
   },
   galicia: {
     name: 'Galicia',
@@ -255,14 +254,18 @@ export const SORTED_CCAA_ENTRIES = Object.entries(CCAA_TAXES).sort((a, b) =>
 
 export const IRPF_REDUCTIONS = [
   { value: 50, label: '50% — Régimen general vivienda habitual (renta mantenida o transitorio)' },
-  { value: 100, label: '100% — RDL 29/2026: rebaja > 5% (mismo inquilino o bajo índice)' },
+  { value: 100, label: '100% — RDL 29/2026: rebaja > 5% (mismo inquilino) o 1er alquiler bajo índice' },
   { value: 95, label: '95% — RDL 29/2026: zona tensionada + joven 18-35 + requisitos' },
   { value: 90, label: '90% — Zona tensionada con rebaja de renta superior al 5% (> 5%)' },
   { value: 85, label: '85% — RDL 29/2026: rebaja > 5% a joven 18-35 fuera de zona tensionada' },
+  { value: 80, label: '80% — RDL 29/2026: prórroga tácita LAU dentro de índice de referencia' },
   { value: 70, label: '70% — RDL 29/2026 (otros supuestos rebaja > 5%) o alquiler social' },
   { value: 60, label: '60% — Régimen transitorio (pre-26/05/2023) o vivienda rehabilitada' },
-  { value: 40, label: '40% — RDL 29/2026: subida moderada de renta (tramo reducido)' },
-  { value: 15, label: '15% — RDL 29/2026: subida de renta (tramo mínimo)' },
+  { value: 40, label: '40% — RDL 29/2026: subida de renta hasta el 5%' },
+  { value: 30, label: '30% — RDL 29/2026: subida de renta entre el 5% y el 10%' },
+  { value: 25, label: '25% — RDL 29/2026: subida de renta entre el 10% y el 15%' },
+  { value: 20, label: '20% — RDL 29/2026: subida de renta entre el 15% y el 20%' },
+  { value: 15, label: '15% — RDL 29/2026: subida de renta superior al 20% (tramo mínimo)' },
   { value: 0, label: '0% — Alquiler temporal, turístico o sin derecho a reducción' },
 ];
 

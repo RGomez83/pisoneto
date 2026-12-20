@@ -1,6 +1,8 @@
 function enableSidePanelOnClick() {
   if (chrome.sidePanel && chrome.sidePanel.setPanelBehavior) {
-    chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+    chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch((err) => {
+      console.warn('PisoNeto sidePanel setup:', err);
+    });
   }
 }
 

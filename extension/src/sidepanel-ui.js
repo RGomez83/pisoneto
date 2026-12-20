@@ -245,12 +245,14 @@ function spUpdateWebCta() {
       defaultInsurancePct: String(spState.defaultInsurancePct),
       maintenancePct: String(spState.maintenancePct),
       utilitiesMonthly: String(spState.mode === 'habitaciones' ? spState.utilitiesMonthly : 0),
+      otherAnnual: '0',
       hasMortgage: String(p.hasMortgage),
       mortgageAmount: String(Math.round(p.mortgageAmount)),
       mortgageTin: String(spState.mortgageTin),
       mortgageYears: String(spState.mortgageYears),
       irpfReductionPct: String(spState.irpfReductionPct),
       irpfMarginalRate: String(spState.irpfMarginalRate),
+      buildingValueRatio: '70',
       targetNetYieldPct: String(spState.targetNetYieldPct),
     });
     link.href = `https://pisoneto.com/rentabilidad-alquiler/#${params.toString()}`;
@@ -388,7 +390,7 @@ function spRenderAll() {
     ['Gastos anuales (OPEX)', `-${spFmtEur(rental.totalOpexAnnual)}/año`],
     ['NOI anual', `${spFmtEur(rental.noiAnnual)}/año`],
     ['Hipoteca anual', `-${spFmtEur(rental.annualMortgage)}/año`],
-    [`IRPF estimado (red. ${spState.irpfReductionPct}%)`, `-${spFmtEur(rental.annualIrpfTax)}/año`],
+    [`IRPF est. (red. ${spState.irpfReductionPct}%, amort. 3% orient.)`, `-${spFmtEur(rental.annualIrpfTax)}/año`],
     ['Cashflow neto anual', `${spFmtEur(rental.cashflowPostTaxAnnual)}/año`, true],
   ];
   document.getElementById('sp-rental-rows').innerHTML = rentalRows

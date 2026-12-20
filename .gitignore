@@ -1,6 +1,6 @@
 dist/
 extension/dist/
-extension/pisoneto-extension.zip
+extension/*.zip
 node_modules/
 .DS_Store
 Thumbs.db

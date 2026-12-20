@@ -31,7 +31,7 @@ PisoNeto permanece abierto junto a cualquier pestaña para calcular en segundos 
 QUÉ PUEDES CALCULAR EN UN CLIC
 
 1. Gastos de compra e impuestos por Comunidad Autónoma (17 CCAA + Ceuta y Melilla)
-- Escalas y tipos 2026 actualizados: ITP general y reducido orientativo, tramos progresivos (Cataluña, Aragón, Baleares, Castilla y León), umbrales sobre base completa (Comunidad Valenciana > 1 M€, Asturias, Extremadura), IGIC en Canarias, IPSI y bonificaciones de Ceuta/Melilla y exenciones forales en País Vasco.
+- Escalas y tipos 2026 actualizados: ITP general y reducido orientativo, tramos progresivos (Cataluña, Aragón, Baleares, Castilla y León, Extremadura), umbrales sobre base completa (Comunidad Valenciana > 1 M€, Asturias), IGIC en Canarias, IPSI y bonificaciones de Ceuta/Melilla y exenciones forales en País Vasco.
 - Calcula base imponible con valor de referencia de Catastro, IVA/IGIC + AJD en obra nueva, notaría, registro, gestoría, tasación, agencia y reforma.
 - Estima al instante tu cuota hipotecaria mensual (sistema francés) y el ahorro inicial total necesario.
 
@@ -77,7 +77,8 @@ Copia estas respuestas exactas en la pestaña **Prácticas de privacidad** para 
   > **No**. Todo el código JavaScript, CSS y motor de cálculo está empaquetado localmente dentro del ZIP de la extensión.
 
 - **Certificación de uso de datos**:
-  > Marca **"No recopilo ni utilizo datos de usuario"** y certifica el cumplimiento de las políticas de uso limitado.
+  > Marca las casillas según la pregunta exacta del formulario (sin recopilar ni transmitir datos de usuario a servidores externos) y certifica el cumplimiento de las políticas de uso limitado.
+  > **Texto aclaratorio para el revisor**: «La extensión no recopila ni transmite datos a nuestros servidores. Procesa y guarda tus valores, preferencias y hasta 5 pisos únicamente en el dispositivo mediante `chrome.storage.local`. Si eliges abrir el análisis completo en pisoneto.com, los valores se pasan en el fragmento `#hash` de la URL, que la página lee localmente en tu navegador sin enviarlo en la petición HTTP.»
   > URL de Política de privacidad: `https://pisoneto.com/politica-de-privacidad/`
 
 ---
@@ -93,8 +94,9 @@ node --test tests/extension.test.mjs
 Se generan automáticamente:
 - `extension/dist/` — Carpeta descomprimida para probar al instante en Chrome o Edge.
 - `extension/pisoneto-extension.zip` — Paquete ZIP listo para subir a ambas tiendas (con `manifest.json` en la raíz).
-- `extension/store/icon-128x128.png` — Icono oficial (`128×128`).
+- `extension/store/icon-128x128.png` — Icono oficial de tienda (`128×128` con margen transparente de 16 px).
 - `extension/store/promo-440x280.png` — Mosaico promocional pequeño (`440×280`).
+- `extension/store/screenshot-1280x800.png` — Captura real (`1280×800`) de `pisoneto.com` + Panel Lateral lista para subir sin marcas de terceros.
 
 ### Paso B — Probar en Chrome o Edge en 1 minuto
 1. Abre `chrome://extensions` (o `edge://extensions`).

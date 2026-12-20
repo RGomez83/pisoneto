@@ -100,9 +100,10 @@ function blendPixel(buf, width, height, x, y, r, g, b, alpha) {
  * Render PisoNeto brand icon (Navy rounded square + emerald roofline + crisp white house).
  * 2x2 supersampled anti-aliased RGBA PNG.
  */
-function renderIconPng(size) {
+function renderIconPng(size, paddingPx = 0) {
   const buf = Buffer.alloc(size * size * 4);
-  const scale = size / 32;
+  const innerSize = Math.max(8, size - paddingPx * 2);
+  const scale = innerSize / 32;
   const samples = [0.25, 0.75];
 
   const roofSegs = [
@@ -118,8 +119,8 @@ function renderIconPng(size) {
     [18.2, 18.6, 18.2, 24.2],
   ];
 
-  const roofRadius = size <= 16 ? 1.7 : 1.3;
-  const wallRadius = size <= 16 ? 1.3 : 0.95;
+  const roofRadius = innerSize <= 16 ? 1.7 : 1.3;
+  const wallRadius = innerSize <= 16 ? 1.3 : 0.95;
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -130,8 +131,8 @@ function renderIconPng(size) {
 
       for (const sy of samples) {
         for (const sx of samples) {
-          const vx = (x + sx) / scale;
-          const vy = (y + sy) / scale;
+          const vx = (x + sx - paddingPx) / scale;
+          const vy = (y + sy - paddingPx) / scale;
 
           const bgDist = sdRoundedRect(vx, vy, 16, 16, 15.2, 15.2, 6.2);
           const bgAlpha = clamp(0.5 - bgDist * scale, 0, 1);
@@ -358,7 +359,7 @@ function renderPromoTilePng() {
   fillRoundedRect(buf, width, height, 292, 178, 106, 12, 6, [245, 158, 11, 1]);
 
   // Feature pills along bottom
-  const pills = ['ITP 19 CCAA', 'HIPOTECA', 'IRPF 2026', '5 PISOS'];
+  const pills = ['ITP POR CCAA', 'HIPOTECA', 'IRPF 2026', '5 PISOS'];
   let px = 28;
   for (const label of pills) {
     const pw = 88;
@@ -497,15 +498,13 @@ export function buildExtension() {
   const bundle = buildExtensionBundle();
   fs.writeFileSync(path.join(EXT_DIST, 'bundle.js'), bundle, 'utf8');
 
-  // 3. Generate PNG icons (16, 32, 48, 128)
+  // 3. Generate PNG icons (16, 32, 48, 128 for toolbar; 128 with 16px transparent margin for Chrome Web Store)
   const iconSizes = [16, 32, 48, 128];
   for (const size of iconSizes) {
-    const png = renderIconPng(size);
+    const png = renderIconPng(size, 0);
     fs.writeFileSync(path.join(EXT_DIST, 'icons', `icon${size}.png`), png);
-    if (size === 128) {
-      fs.writeFileSync(path.join(EXT_STORE, 'icon-128x128.png'), png);
-    }
   }
+  fs.writeFileSync(path.join(EXT_STORE, 'icon-128x128.png'), renderIconPng(128, 16));
 
   // 4. Generate 440x280 Chrome Web Store Small Promo Tile
   fs.writeFileSync(path.join(EXT_STORE, 'promo-440x280.png'), renderPromoTilePng());

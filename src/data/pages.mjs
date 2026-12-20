@@ -18,11 +18,11 @@ const BASE_PAGES = [
       },
       {
         q: '¿Incluye los impuestos de todas las Comunidades Autónomas?',
-        a: 'Sí. Integramos el ITP (incluyendo escalas progresivas por tramos en Cataluña, Baleares, Aragón y Castilla y León, y tarifas por umbral en Asturias, Comunidad Valenciana y Extremadura), el IVA/IGIC/IPSI de obra nueva y el AJD en las 17 autonomías más Ceuta y Melilla.',
+        a: 'Sí. Integramos el ITP (incluyendo escalas progresivas por tramos en Cataluña, Baleares, Aragón, Castilla y León y Extremadura, y tarifas por umbral en Asturias y Comunidad Valenciana), el IVA/IGIC/IPSI de obra nueva y el AJD en las 17 autonomías más Ceuta y Melilla.',
       },
       {
         q: '¿Cómo calcula PisoNeto la rentabilidad neta y el IRPF del alquiler?',
-        a: 'Resta todos los gastos reales (comunidad, IBI, seguros, mantenimiento, suministros e intereses hipotecarios) y aplica la amortización fiscal del 3% sobre el valor de construcción y la reducción vigente del 50%, 60%, 70% o 90% cuando corresponde.',
+        a: 'Resta todos los gastos reales (comunidad, IBI, seguros, mantenimiento, suministros e intereses hipotecarios) y aplica una amortización fiscal estimada del 3% sobre construcción y la reducción de IRPF vigente (escala del RDL 29/2026 del 15% al 100% o régimen transitorio del 50%-60%) cuando corresponde.',
       },
     ],
   },

@@ -292,8 +292,8 @@ test('All regional 2026 tax edge cases match BOE/foral sources exactly', () => {
   // Asturias threshold: 400k -> 9% full base = 36,000
   assert.equal(calculatePurchaseCosts({ ccaa: 'asturias', price: 400000 }).primaryTaxAmount, 36000);
 
-  // Extremadura threshold: 500k -> 10% full base = 50,000
-  assert.equal(calculatePurchaseCosts({ ccaa: 'extremadura', price: 500000 }).primaryTaxAmount, 50000);
+  // Extremadura marginal brackets (D.L. 1/2018 art. 36): 500k -> 360k*8% + 140k*10% = 42,800
+  assert.equal(calculatePurchaseCosts({ ccaa: 'extremadura', price: 500000 }).primaryTaxAmount, 42800);
 
   // Murcia obra nueva 200k: AJD 1.5% = 3,000
   assert.equal(calculatePurchaseCosts({ ccaa: 'murcia', propertyType: 'obra-nueva', price: 200000 }).ajdAmount, 3000);
@@ -321,6 +321,19 @@ test('All regional 2026 tax edge cases match BOE/foral sources exactly', () => {
 });
 
 test('Rental IRPF supports RDL 29/2026 95% reduction, vacancy proration, non-deductible maintenance provision, and null ROCE', () => {
+  // RDL 29/2026 30% reduction (5%-10% rent increase): 10,000 net at 30% marginal -> 2,100 IRPF
+  const rdl30 = calculateRentalYield({
+    purchasePrice: 100000,
+    purchaseCosts: 0,
+    monthlyRent: 10000 / 12,
+    occupancyMonths: 12,
+    buildingValueRatio: 0,
+    hasMortgage: false,
+    irpfMarginalRate: 30,
+    irpfReductionPct: 30,
+  });
+  assert.equal(rdl30.annualIrpfTax, 2100);
+
   // RDL 29/2026 95% reduction: 10,000 net before reduction at 30% marginal -> 150 IRPF
   const rdl95 = calculateRentalYield({
     purchasePrice: 100000,

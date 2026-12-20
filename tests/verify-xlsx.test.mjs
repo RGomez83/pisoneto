@@ -225,7 +225,7 @@ test('Excel Gastos_Compra B16/B17 and Proyeccion_30_Anos FV formulas match web e
   assert.equal(evalSheet2(rawB16, { ccaa: 'Aragón', price: 500000 }), 40750);
   assert.equal(evalSheet2(rawB16, { ccaa: 'Aragón', price: 600000 }), 50250);
   assert.equal(evalSheet2(rawB16, { ccaa: 'Asturias', price: 400000 }), 36000);
-  assert.equal(evalSheet2(rawB16, { ccaa: 'Extremadura', price: 500000 }), 50000);
+  assert.equal(evalSheet2(rawB16, { ccaa: 'Extremadura', price: 500000 }), 42800);
   assert.equal(evalSheet2(rawB16, { ccaa: 'Cantabria', perfil: 'Reducido', price: 400000 }), 30000);
   assert.equal(evalSheet2(rawB16, { ccaa: 'Ceuta', price: 200000 }), 6000);
   assert.equal(evalSheet2(rawB16, { ccaa: 'País Vasco', price: 200000 }), 8000);
