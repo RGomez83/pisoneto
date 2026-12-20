@@ -37,6 +37,39 @@ function pngChunk(type, data) {
   return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
 }
 
+function encodePngRgb24(width, height, rgbaBuf) {
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // 8-bit depth
+  ihdr[9] = 2; // RGB (24-bit, no alpha)
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+
+  const stride = width * 3;
+  const raw = Buffer.alloc((stride + 1) * height);
+  for (let y = 0; y < height; y++) {
+    raw[y * (stride + 1)] = 0;
+    for (let x = 0; x < width; x++) {
+      const s = (y * width + x) * 4;
+      const d = y * (stride + 1) + 1 + x * 3;
+      raw[d] = rgbaBuf[s];
+      raw[d + 1] = rgbaBuf[s + 1];
+      raw[d + 2] = rgbaBuf[s + 2];
+    }
+  }
+  const compressed = zlib.deflateSync(raw, { level: 9 });
+
+  return Buffer.concat([
+    sig,
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', compressed),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
 function encodePngRgba(width, height, rgbaBuf) {
   const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   const ihdr = Buffer.alloc(13);
@@ -369,7 +402,7 @@ function renderPromoTilePng() {
     px += pw + 10;
   }
 
-  return encodePngRgba(width, height, buf);
+  return encodePngRgb24(width, height, buf);
 }
 
 /* ---------------- Pure-Node PKZIP Builder ---------------- */
