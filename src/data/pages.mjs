@@ -550,7 +550,7 @@ const BASE_PAGES = [
       },
       {
         heading: '3. Alojamiento estático y contacto',
-        body: 'Esta web estática se sirve a través de Cloudflare Pages, que puede registrar métricas técnicas estándar de red (como cabeceras HTTP agregadas para seguridad y protección DDoS). Para cualquier consulta puedes escribir a hola@pisoneto.com.',
+        body: 'Esta web estática se sirve a través de GitHub Pages (CDN Fastly) con resolución DNS en Cloudflare, que pueden registrar métricas técnicas estándar de red (como cabeceras HTTP agregadas para seguridad y protección DDoS). Para cualquier consulta puedes escribir a hola@pisoneto.com.',
       },
     ],
   },

@@ -195,6 +195,7 @@ export function buildSite() {
   fs.writeFileSync(path.join(DIST, 'sitemap.xml'), buildSitemap(), 'utf8');
   fs.writeFileSync(path.join(DIST, 'robots.txt'), buildRobots(), 'utf8');
   fs.writeFileSync(path.join(DIST, '_headers'), buildCloudflareHeaders(), 'utf8');
+  fs.writeFileSync(path.join(DIST, 'CNAME'), `${new URL(SITE.url).hostname}\n`, 'utf8');
 
   const elapsedMs = Date.now() - start;
   return {

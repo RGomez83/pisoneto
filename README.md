@@ -30,10 +30,6 @@ node --test tests/calculators.test.mjs tests/build.test.mjs tests/verify-xlsx.te
 node scripts/dev-server.mjs
 ```
 
-## Despliegue en Cloudflare Pages (GitHub `RGomez83`)
-1. Subir el repositorio a GitHub (`RGomez83`).
-2. En **Cloudflare Pages** → *Create application* → *Connect to Git*:
-   - **Build command**: `node scripts/build.mjs`
-   - **Build output directory**: `dist`
-   - **Environment variable (opcional)**: `NODE_VERSION = 22` (o `20`)
-3. Conectar el dominio (`pisoneto.com`) y enviar `https://pisoneto.com/sitemap.xml` en **Google Search Console**.
+## Despliegue automático en GitHub Pages + Cloudflare DNS (0 €/mes)
+- Cada `git push` a `main` dispara `.github/workflows/deploy.yml` (Node 22 → `generate-template.mjs` → `build.mjs` → tests → despliegue de `dist/` con `CNAME=pisoneto.com`).
+- El dominio `pisoneto.com` se gestiona en Cloudflare en modo **DNS Only (nube gris)** apuntando a los 4 registros `A` de GitHub Pages (`185.199.108-111.153`) y `www` → `rgomez83.github.io`, evitando bloqueos de IPs compartidas de Cloudflare en operadores españoles.

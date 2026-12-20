@@ -99,11 +99,14 @@ test('Sitemap, robots.txt, _headers, 404.html, and downloadable XLSX exist in di
   const sitemapPath = path.join(DIST, 'sitemap.xml');
   const robotsPath = path.join(DIST, 'robots.txt');
   const headersPath = path.join(DIST, '_headers');
+  const cnamePath = path.join(DIST, 'CNAME');
   const xlsxPath = path.join(DIST, 'downloads', SITE.templateFilename);
 
   assert.ok(fs.existsSync(sitemapPath));
   assert.ok(fs.existsSync(robotsPath));
   assert.ok(fs.existsSync(headersPath));
+  assert.ok(fs.existsSync(cnamePath));
+  assert.equal(fs.readFileSync(cnamePath, 'utf8').trim(), new URL(SITE.url).hostname);
   assert.ok(fs.existsSync(xlsxPath));
   assert.ok(fs.statSync(xlsxPath).size > 10000);
 
