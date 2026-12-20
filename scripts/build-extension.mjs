@@ -538,6 +538,7 @@ export function buildExtension() {
     fs.writeFileSync(path.join(EXT_DIST, 'icons', `icon${size}.png`), png);
   }
   fs.writeFileSync(path.join(EXT_STORE, 'icon-128x128.png'), renderIconPng(128, 16));
+  fs.writeFileSync(path.join(EXT_STORE, 'icon-300x300.png'), renderIconPng(300, 0));
 
   // 4. Generate 440x280 Chrome Web Store Small Promo Tile
   fs.writeFileSync(path.join(EXT_STORE, 'promo-440x280.png'), renderPromoTilePng());
