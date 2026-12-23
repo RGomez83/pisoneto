@@ -81,6 +81,8 @@ export function calculatePurchaseCosts(input = {}) {
   let primaryEffectiveRate = 0;
   let ajdAmount = 0;
   let ajdRateApplied = 0;
+  let reducedCapExceeded = false;
+  let cliffJumpWarning = null;
 
   if (propertyType === 'segunda-mano') {
     primaryTaxName = 'ITP';
@@ -88,8 +90,13 @@ export function calculatePurchaseCosts(input = {}) {
       primaryEffectiveRate = customTaxRate;
       primaryTaxAmount = round2(taxBase * (customTaxRate / 100));
     } else if (buyerProfile === 'reducido') {
-      if (Array.isArray(region.itpReducedBrackets) && region.itpReducedBrackets.length > 0) {
-        const progRed = calculateProgressiveTax(taxBase, region.itpReducedBrackets, 'marginal');
+      if (region.itpReducedMaxPrice && taxBase > region.itpReducedMaxPrice) {
+        reducedCapExceeded = true;
+        const progFallback = calculateProgressiveTax(taxBase, region.itpBrackets, region.itpMode || 'marginal');
+        primaryTaxAmount = progFallback.tax;
+        primaryEffectiveRate = progFallback.effectiveRate;
+      } else if (Array.isArray(region.itpReducedBrackets) && region.itpReducedBrackets.length > 0) {
+        const progRed = calculateProgressiveTax(taxBase, region.itpReducedBrackets, region.itpReducedMode || 'marginal');
         primaryTaxAmount = progRed.tax;
         primaryEffectiveRate = progRed.effectiveRate;
       } else {
@@ -101,6 +108,20 @@ export function calculatePurchaseCosts(input = {}) {
       primaryTaxAmount = prog.tax;
       primaryEffectiveRate = prog.effectiveRate;
     }
+
+    if (
+      customTaxRate <= 0 &&
+      (buyerProfile === 'general' || reducedCapExceeded) &&
+      region.itpMode === 'threshold' &&
+      Array.isArray(region.itpBrackets)
+    ) {
+      for (const b of region.itpBrackets) {
+        if (b.upTo !== Infinity && taxBase > b.upTo && taxBase <= b.upTo * 1.05) {
+          cliffJumpWarning = `Aviso art. 56.3 LGT: la base supera por poco el umbral de ${b.upTo.toLocaleString('es-ES')} € con efecto salto sobre toda la base. Confirma con la hacienda autonómica si aplica reducción de oficio del error de salto.`;
+          break;
+        }
+      }
+    }
   } else {
     primaryTaxName = region.newBuildTaxName;
     const rate = customTaxRate > 0 ? customTaxRate : region.newBuildTaxRate;
@@ -111,6 +132,14 @@ export function calculatePurchaseCosts(input = {}) {
         ? region.ajdThreshold.rate
         : region.ajdRate;
     ajdAmount = round2(taxBase * (ajdRateApplied / 100));
+
+    if (
+      region.ajdThreshold &&
+      taxBase >= region.ajdThreshold.fromInclusive &&
+      taxBase <= region.ajdThreshold.fromInclusive * 1.02
+    ) {
+      cliffJumpWarning = `Aviso art. 56.3 LGT: la base está muy cerca del umbral de AJD (${region.ajdThreshold.fromInclusive.toLocaleString('es-ES')} €). Confirma con la administración autonómica si corresponde ajuste por error de salto.`;
+    }
   }
 
   // Standard Spanish notary + registry + gestoría estimates for purchase deed
@@ -158,6 +187,9 @@ export function calculatePurchaseCosts(input = {}) {
     ccaaName: region.name,
     ccaaNotes: region.notes,
     itpReducedNote: region.itpReducedNote,
+    reducedCapExceeded,
+    reducedMaxPrice: region.itpReducedMaxPrice || null,
+    cliffJumpWarning,
     propertyType,
     price: round2(price),
     taxBase: round2(taxBase),
@@ -535,7 +567,7 @@ export function calculateMortgage(input = {}) {
     years,
     fixedRate,
     fixedYears,
-    variableRate: round2(euribor + spread),
+    variableRate: Math.max(0, round2(euribor + spread)),
     extraAnnualPayment: round2(extraAnnualPayment),
     extraMode,
     phase1MonthlyPayment: withExtra.phase1MonthlyPayment,

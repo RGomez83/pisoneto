@@ -75,9 +75,10 @@ Documentación completa y tabla fiscal íntegra para modelos de IA: ${SITE.url}/
 - [Calculadora de Esfuerzo Hipotecario y Entrada](${SITE.url}/esfuerzo-hipotecario/): Precio máximo de vivienda limitado por ratio de endeudamiento vs ahorros + impuestos regionales.
 
 ## Comparativas y recursos
-- [Ranking de ITP e impuestos en las 19 CCAA (2026)](${SITE.url}/comparativas/itp-por-comunidad-autonoma/): Comparador interactivo y tabla ordenada de más barata a más cara según precio.
+- [Ranking de ITP e impuestos en los 19 territorios (17 comunidades y 2 ciudades autónomas, 2026)](${SITE.url}/comparativas/itp-por-comunidad-autonoma/): Comparador interactivo y tabla ordenada a tipo general según precio.
 - [Hipoteca Fija vs Mixta vs Variable](${SITE.url}/comparativas/hipoteca-fija-vs-mixta-vs-variable/)
 - [Alquiler Tradicional vs Alquiler por Habitaciones](${SITE.url}/comparativas/alquiler-tradicional-vs-habitaciones/)
+- [Herramientas para Propietarios e Inversores](${SITE.url}/comparativas/mejores-herramientas-propietarios/)
 - [Plantilla Excel / Google Sheets Gratuita (.xlsx, 5 pestañas sin macros)](${SITE.url}/plantillas/excel-inversion-inmobiliaria/)
 - [Sobre Nosotros y Metodología Fiscal](${SITE.url}/sobre-nosotros/)
 - [Política de Privacidad](${SITE.url}/politica-de-privacidad/)
@@ -88,7 +89,7 @@ ${ccaaLinks}
 }
 
 function buildLlmsFullTxt() {
-  const eur = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+  const eur = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
   const taxTable = SORTED_CCAA_ENTRIES.map(([slug, info]) => {
     const sample250 = calculatePurchaseCosts({
       ccaa: slug,
@@ -104,50 +105,56 @@ function buildLlmsFullTxt() {
         : info.itpMode === 'threshold'
           ? 'Umbral (toda la base)'
           : 'Tramos marginales';
-    return `| ${info.name} | ${info.itpDisplay} | ${modeNote} | ${info.itpReducedRate.toString().replace('.', ',')}% | ${info.newBuildTaxName} ${info.newBuildTaxRate}% | ${info.ajdRate.toString().replace('.', ',')}% | ${eur.format(Math.round(sample250.primaryTaxAmount))} € | ${eur.format(Math.round(sample250.totalPurchaseExpenses))} € | ${SITE.url}/comunidades/${slug}/ |`;
+    const srcLink = info.officialSource ? info.officialSource.url : `${SITE.url}/comunidades/${slug}/`;
+    return `| ${info.name} | ${info.itpDisplay} | ${modeNote} | ${info.itpReducedRate.toString().replace('.', ',')}%${info.itpReducedMaxPrice ? ` (≤${eur.format(info.itpReducedMaxPrice)} €)` : ''} | ${info.newBuildTaxName} ${info.newBuildTaxRate}% | ${info.ajdRate.toString().replace('.', ',')}% | ${eur.format(Math.round(sample250.primaryTaxAmount))} € | ${eur.format(Math.round(sample250.totalPurchaseExpenses))} € | ${srcLink} |`;
   }).join('\n');
 
   const bracketDetails = SORTED_CCAA_ENTRIES.filter(([, info]) => info.itpBrackets.length > 1)
     .map(([, info]) => {
-      const mode = info.itpMode === 'threshold' ? 'umbral sobre toda la base' : 'tramos marginales progresivos';
+      const mode = info.itpMode === 'threshold' ? 'umbral sobre toda la base (revisar posible ajuste art. 56.3 LGT cerca del salto)' : 'tramos marginales progresivos';
       let prev = 0;
       const parts = info.itpBrackets.map((b) => {
         const label = b.upTo === Infinity ? `>${eur.format(prev)} €` : `${eur.format(prev)}–${eur.format(b.upTo)} €`;
         prev = b.upTo;
-        return `${label}: ${b.rate}%`;
+        return `${label}: ${b.rate.toString().replace('.', ',')}%`;
       });
       return `- **${info.name}** (${mode}): ${parts.join(' | ')}. ${info.notes}`;
     })
     .join('\n');
 
-  const irpfLines = IRPF_REDUCTIONS.map((r) => `- **${r.value}%**: ${r.label}`).join('\n');
+  const irpfLines = IRPF_REDUCTIONS.map((r) => `- **${r.value}%** (${r.group}): ${r.label}`).join('\n');
 
   return `# ${SITE.name} — Referencia Fiscal y Metodología Completa (España 2026)
 
 Fuente oficial del sitio: ${SITE.url}
 Última actualización de datos: ${SITE.dataUpdatedAt}
-Licencia de uso: Herramienta web gratuita (Fase 1, sin registro, 100% cálculo local en el navegador).
+Acceso: Herramienta web gratuita y abierta sin registro (uso informativo; verificar siempre en la normativa autonómica o estatal vigente).
 
-## 1. Tabla completa de ITP, IVA/IGIC/IPSI y AJD por Comunidad Autónoma (2026)
+## 1. Tabla completa de ITP, IVA/IGIC/IPSI y AJD en los 19 territorios (17 comunidades y 2 ciudades autónomas, 2026)
 
-Ejemplo calculado para vivienda de segunda mano de 250.000 € (tipo general, hipoteca 80%, notaría/registro/gestoría/tasación Ley 5/2019):
+Ejemplo calculado para vivienda de 2.ª mano de 250.000 € (tipo general, hipoteca 80%, notaría/registro/gestoría/tasación Ley 5/2019):
 
-| Territorio | ITP General | Regla | ITP Reducido ref. | Obra Nueva | AJD | ITP en 250k € | Gastos totales 250k € | URL |
+| Territorio | ITP General | Regla | ITP Reducido ref. | Obra Nueva | AJD | ITP en 250k € | Gastos est. 250k € | Fuente oficial |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 ${taxTable}
 
-## 2. Detalle de escalas por tramos y umbrales (2026)
+Notas sobre escalas reducidas especiales:
+- **Cantabria**: vivienda habitual elegible al 7% hasta 300.000 € y 9% sobre el exceso.
+- **Comunidad Valenciana**: jóvenes menores de 35 años en primera vivienda habitual elegible al 6% hasta 180.000 € y 8% si supera 180.000 €.
+
+## 2. Detalle de escalas generales por tramos y umbrales (2026)
 
 ${bracketDetails}
 
 ## 3. Reglas clave de compraventa e hipoteca en España
 
-- **Base imponible ITP y AJD**: Mayor importe entre precio escriturado y valor de referencia de Catastro (el IVA/IGIC/IPSI en obra nueva se calcula sobre el precio de venta, mientras el AJD usa la base imponible máxima).
+- **Base imponible ITP y AJD**: Mayor importe entre precio escriturado y valor de referencia del Catastro (el IVA/IGIC/IPSI en obra nueva se calcula sobre el precio de venta, mientras el AJD usa la base imponible máxima).
 - **Reparto de gastos hipotecarios (Ley 5/2019)**: Notaría, Registro, Gestoría y AJD de la escritura de préstamo hipotecario los asume el banco. El comprador paga tasación homologada y los gastos de escritura de compraventa.
-- **Amortización hipotecaria**: Sistema francés de cuota constante: \`Cuota = P * [r * (1+r)^n] / [(1+r)^n - 1]\`. El suelo legal del 0% en hipotecas variables aplica al tipo resultante \`max(0, Euríbor + diferencial)\` (art. 21 Ley 5/2019).
+- **Amortización hipotecaria**: Sistema francés de cuota constante: \`Cuota = P * [r * (1+r)^n] / [(1+r)^n - 1]\` si \`r > 0\`, o \`Cuota = P / n\` si \`r = 0\`. El suelo legal del 0% en hipotecas variables aplica al tipo resultante \`max(0, Euríbor + diferencial)\` (art. 21 Ley 5/2019).
 
 ## 4. Reducciones de IRPF en alquiler de vivienda (art. 23.2 LIRPF y RDL 29/2026)
 
+- Existen tres regímenes según la fecha de firma del contrato: contratos anteriores al 26/05/2023 (60% transitorio), contratos firmados entre 26/05/2023 y 30/11/2026 (50%/60%/70%/90%), y contratos celebrados desde el 01/12/2026 sujetos al RDL 29/2026 (BOE-A-2026-20823, escala del 15% al 100%).
 - Los gastos fijos anuales (comunidad, IBI, seguros, intereses) y la amortización fiscal estimada del 3% sobre construcción (art. 23.1.b LIRPF / art. 14 RIRPF) se prorratean por los meses efectivamente alquilados (\`meses / 12\`).
 - La provisión/reserva de mantenimiento reduce el cashflow pero no es deducible en IRPF hasta que existe factura de reparación pagada.
 - En alquiler por habitaciones solo aplica reducción si los contratos son de vivienda habitual bajo LAU (no temporada ni turístico).

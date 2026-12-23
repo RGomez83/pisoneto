@@ -517,10 +517,19 @@ h3 {
 /* Calculator Layout */
 .calc-shell {
   display: grid;
-  grid-template-columns: minmax(320px, 1.02fr) minmax(320px, 1.08fr);
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.08fr);
   gap: 1.25rem;
   align-items: start;
   margin-bottom: 1.5rem;
+}
+
+.calc-shell > *,
+.calc-card,
+.content-card,
+.schedule-details,
+.table-scroll {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .calc-card,
@@ -1217,7 +1226,8 @@ h3 {
 }
 
 /* Print / PDF Summary ("Made with PisoNeto") */
-.print-brand-footer {
+.print-brand-footer,
+.print-inputs-summary {
   display: none;
 }
 
@@ -1238,10 +1248,15 @@ h3 {
     --amber-soft: #fffbeb;
   }
 
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
   body {
     background: #ffffff !important;
     color: #0f172a !important;
-    font-size: 11pt;
+    font-size: 10pt;
   }
 
   .site-header,
@@ -1266,18 +1281,18 @@ h3 {
   }
 
   .page-hero {
-    margin-bottom: 0.75rem !important;
+    margin-bottom: 0.55rem !important;
     padding: 0 !important;
   }
 
   .page-hero h1 {
-    font-size: 16pt !important;
-    margin: 0 0 0.25rem !important;
+    font-size: 15pt !important;
+    margin: 0 0 0.2rem !important;
   }
 
   .hero-badge,
   .hero-lead {
-    font-size: 9.5pt !important;
+    font-size: 9pt !important;
   }
 
   .calc-shell {
@@ -1294,6 +1309,35 @@ h3 {
     margin: 0 !important;
   }
 
+  .print-inputs-summary {
+    display: block !important;
+    margin: 0 0 0.7rem;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #f8fafc;
+    font-size: 8.5pt;
+    color: #334155;
+    line-height: 1.45;
+  }
+
+  .table-scroll {
+    overflow: visible !important;
+  }
+
+  .data-table {
+    width: 100% !important;
+    table-layout: auto !important;
+    font-size: 8.2pt !important;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 0.28rem 0.35rem !important;
+    white-space: normal !important;
+    word-break: break-word;
+  }
+
   .kpi-grid,
   .breakdown-table,
   .callout-box {
@@ -1302,10 +1346,10 @@ h3 {
 
   .print-brand-footer {
     display: block !important;
-    margin-top: 1rem;
-    padding-top: 0.65rem;
+    margin-top: 0.85rem;
+    padding-top: 0.55rem;
     border-top: 1px solid #cbd5e1;
-    font-size: 9pt;
+    font-size: 8.5pt;
     color: #475569;
     text-align: center;
   }

@@ -1,11 +1,13 @@
 const EUR_FORMATTER = new Intl.NumberFormat('es-ES', {
   minimumFractionDigits: 0,
   maximumFractionDigits: 2,
+  useGrouping: 'always',
 });
 
 const EUR_INT_FORMATTER = new Intl.NumberFormat('es-ES', {
   minimumFractionDigits: 0,
   maximumFractionDigits: 0,
+  useGrouping: 'always',
 });
 
 export function formatEur(value, decimals = false) {
@@ -90,9 +92,11 @@ export function readHashParams() {
 export function buildShareUrl(values) {
   const url = new URL(window.location.href);
   url.search = '';
+  const params = new URLSearchParams();
   Object.entries(values).forEach(([k, v]) => {
-    url.searchParams.set(k, String(v));
+    params.set(k, String(v));
   });
+  url.hash = params.toString();
   return url.toString();
 }
 

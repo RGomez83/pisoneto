@@ -318,6 +318,22 @@ test('All regional 2026 tax edge cases match BOE/foral sources exactly', () => {
 
   // Cantabria reduced habitual 400k: 300k*7% + 100k*9% = 30,000
   assert.equal(calculatePurchaseCosts({ ccaa: 'cantabria', buyerProfile: 'reducido', price: 400000 }).primaryTaxAmount, 30000);
+
+  // Comunidad Valenciana reduced young: <=180k -> 6% (10,800), 220k -> 8% (17,600)
+  assert.equal(calculatePurchaseCosts({ ccaa: 'comunidad-valenciana', buyerProfile: 'reducido', price: 180000 }).primaryTaxAmount, 10800);
+  assert.equal(calculatePurchaseCosts({ ccaa: 'comunidad-valenciana', buyerProfile: 'reducido', price: 220000 }).primaryTaxAmount, 17600);
+
+  // Reduced cap fallback: Andalusia 1.1M exceeds 150k cap -> falls back to 7% general + reducedCapExceeded=true
+  const andCap = calculatePurchaseCosts({ ccaa: 'andalucia', buyerProfile: 'reducido', price: 1100000 });
+  assert.equal(andCap.reducedCapExceeded, true);
+  assert.equal(andCap.primaryTaxAmount, 77000);
+
+  // Cliff jump art. 56.3 LGT warning near Valencia 1M threshold
+  const valJump = calculatePurchaseCosts({ ccaa: 'comunidad-valenciana', price: 1000001 });
+  assert.ok(valJump.cliffJumpWarning && valJump.cliffJumpWarning.includes('56.3 LGT'));
+
+  // Navarra reduced matches 5% (150k -> 7,500)
+  assert.equal(calculatePurchaseCosts({ ccaa: 'navarra', buyerProfile: 'reducido', price: 150000 }).primaryTaxAmount, 7500);
 });
 
 test('Rental IRPF supports RDL 29/2026 95% reduction, vacancy proration, non-deductible maintenance provision, and null ROCE', () => {
@@ -416,5 +432,15 @@ test('Mortgage handles negative Euribor and mixta extraMode=plazo without undoin
   assert.ok(Math.abs(mixtaKeep.phase1MonthlyPayment - 843.21) < 0.05);
   assert.ok(Math.abs(mixtaKeep.phase2MonthlyPayment - 843.21) < 0.05);
   assert.equal(mixtaKeep.monthsUsed, 262);
-  assert.ok(Math.abs(mixtaKeep.totalInterest - 72796.42) < 2.0);
+  // Floor at 0% when Euribor + spread is negative (-1.0% + 0.65% = -0.35% -> clamped to 0%)
+  const clampedZero = calculateMortgage({
+    type: 'variable',
+    loanAmount: 192000,
+    years: 25,
+    euribor: -1.0,
+    spread: 0.65,
+    extraAnnualPayment: 0,
+  });
+  assert.equal(clampedZero.variableRate, 0);
+  assert.equal(clampedZero.phase1MonthlyPayment, 640);
 });

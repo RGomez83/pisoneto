@@ -1,4 +1,20 @@
-import { SORTED_CCAA_ENTRIES } from './taxes.mjs';
+import { RENTAL_PRESETS, SORTED_CCAA_ENTRIES } from './taxes.mjs';
+import { calculatePurchaseCosts, calculateRentalYield } from '../lib/calculators.mjs';
+
+const PAGE_EUR = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
+const fmtP = (n) => `${PAGE_EUR.format(Math.round(n))} €`;
+const fmtPctP = (n) => `${n.toFixed(1).replace('.', ',')}%`;
+
+const EX_MADRID_280 = calculatePurchaseCosts({
+  ccaa: 'madrid',
+  propertyType: 'segunda-mano',
+  price: 280000,
+  hasMortgage: true,
+  mortgageLtvPct: 80,
+});
+const EX_RENT_TRAD = calculateRentalYield(RENTAL_PRESETS.piso_tradicional);
+const EX_RENT_ROOMS_0 = calculateRentalYield({ ...RENTAL_PRESETS.piso_habitaciones, irpfReductionPct: 0 });
+const EX_RENT_ROOMS_50 = calculateRentalYield({ ...RENTAL_PRESETS.piso_habitaciones, irpfReductionPct: 50 });
 
 const BASE_PAGES = [
   {
@@ -10,7 +26,7 @@ const BASE_PAGES = [
       'Calcula gratis tus gastos de compra (ITP, IVA y AJD en las 17 CCAA, Ceuta y Melilla), rentabilidad neta de alquiler tradicional o por habitaciones con IRPF, cuota hipotecaria y esfuerzo máximo.',
     h1: 'Calculadoras de inversión inmobiliaria y vivienda en España',
     lead:
-      'Calcula en segundos una estimación desglosada de ITP/IVA por Comunidad Autónoma, la rentabilidad neta real tras IRPF, tu cuota hipotecaria con amortizaciones y la entrada que necesitas sin registrarte.',
+      'Calcula en segundos una estimación desglosada de ITP/IVA por Comunidad Autónoma, la rentabilidad neta estimada tras IRPF, tu cuota hipotecaria con amortizaciones y la entrada que necesitas sin registrarte.',
     faqs: [
       {
         q: '¿Son gratuitas las calculadoras de PisoNeto?',
@@ -81,23 +97,35 @@ const BASE_PAGES = [
     calculator: 'rental',
     title: 'Calculadora Rentabilidad Alquiler Neta, Habitaciones e IRPF España | PisoNeto',
     description:
-      'Calcula la rentabilidad bruta, neta antes y después de impuestos (IRPF con reducciones del 50%, 60%, 70% y 90%), cashflow mensual y ROCE en alquiler tradicional o por habitaciones.',
+      'Calcula la rentabilidad bruta, neta antes y después de impuestos (IRPF con reducciones del RDL 29/2026 y régimen transitorio), cashflow mensual y ROCE en alquiler tradicional o por habitaciones.',
     h1: 'Calculadora de Rentabilidad de Alquiler (Tradicional y Habitaciones)',
     lead:
-      'Compara alquiler tradicional frente a alquiler por habitaciones con gastos reales (OPEX), hipoteca, amortización del 3% del inmueble y reducciones de IRPF vigentes en España.',
+      'Compara alquiler tradicional frente a alquiler por habitaciones con gastos detallados (OPEX), hipoteca, amortización estimada del 3% y reducciones de IRPF vigentes en España.',
     workedExample: {
-      heading: 'Caso práctico: piso de 165.000 € (+18.500 € gastos + 6.000 € reforma)',
-      intro: 'Comparativa orientativa entre alquiler tradicional (900 €/mes) y por habitaciones (4 × 390 €/mes, 11 meses ocupados, marginal 30%):',
+      heading: 'Casos prácticos calculados: alquiler tradicional (165.000 €) vs por habitaciones (185.000 €)',
+      intro: 'Resultados calculados con los mismos supuestos que los ejemplos rápidos superiores (marginal IRPF 30%, hipoteca al 80%):',
       rows: [
-        { label: 'Tradicional (900 €/mes · 11,5 meses · reducción 50% LAU)', value: '4,2% neta post-IRPF · 44 €/mes' },
-        { label: 'Por habitaciones (1.560 €/mes · 0% temporada, sin reducción)', value: '5,1% neta post-IRPF · 230 €/mes' },
-        { label: 'Por habitaciones (1.560 €/mes · 50% si vivienda habitual LAU)', value: '5,4% neta post-IRPF · 267 €/mes', total: true },
+        {
+          label: 'Tradicional (165.000 € · 900 €/mes · 11,5 meses · reducción 50% LAU)',
+          value: `${fmtPctP(EX_RENT_TRAD.netYieldPostTaxPct)} neta post-IRPF · ${fmtP(EX_RENT_TRAD.cashflowPostTaxMonthly)}/mes`,
+        },
+        {
+          label: 'Habitaciones (185.000 € · 4 × 390 €/mes · 11 meses · 0% temporada)',
+          value: `${fmtPctP(EX_RENT_ROOMS_0.netYieldPostTaxPct)} neta post-IRPF · ${fmtP(EX_RENT_ROOMS_0.cashflowPostTaxMonthly)}/mes`,
+        },
+        {
+          label: 'Habitaciones (185.000 € · 4 × 390 €/mes · 11 meses · 50% si habitual LAU)',
+          value: `${fmtPctP(EX_RENT_ROOMS_50.netYieldPostTaxPct)} neta post-IRPF · ${fmtP(EX_RENT_ROOMS_50.cashflowPostTaxMonthly)}/mes`,
+          total: true,
+        },
       ],
-      note: 'La amortización fiscal del 3% anual en IRPF se calcula sobre el mayor valor entre el coste de adquisición satisfecho y el valor catastral de la construcción (excluido el valor del suelo).',
+      note: 'La amortización fiscal del 3% anual en IRPF se calcula sobre el mayor valor entre el coste de adquisición satisfecho y el valor catastral de la construcción (excluido el valor del suelo) y se prorratea por los meses efectivamente alquilados.',
     },
     officialSources: [
-      { label: 'AEAT — Reducción por arrendamiento de vivienda (art. 23.2 LIRPF: 50%, 60%, 70%, 90%)', url: 'https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-ayuda-presentacion/irpf-2025/7-cumplimentacion-irpf/7_3-rendimientos-derivados-inmuebles/7_3_1-rendimientos-capital-inmobiliario/7_3_1_4-reduccion-arrendamiento-viviendas.html' },
-      { label: 'AEAT — Cantidades destinadas a la amortización (regla del 3%)', url: 'https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025/c04-rendimientos-capital-inmobiliario/gastos-deducibles/cantidades-destinadas-amortizacion.html' },
+      { label: 'BOE — Real Decreto-ley 29/2026 (nueva escala de reducciones IRPF alquiler desde 01/12/2026)', url: 'https://www.boe.es/buscar/act.php?id=BOE-A-2026-20823' },
+      { label: 'BOE — Ley 35/2006 del IRPF consolidada (arts. 23.1.b y 23.2)', url: 'https://www.boe.es/buscar/act.php?id=BOE-A-2006-20764' },
+      { label: 'AEAT — Manual Renta 2025: reducción alquiler vivienda (referencia régimen anterior)', url: 'https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-ayuda-presentacion/irpf-2025/7-cumplimentacion-irpf/7_3-rendimientos-derivados-inmuebles/7_3_1-rendimientos-capital-inmobiliario/7_3_1_4-reduccion-arrendamiento-viviendas.html' },
+      { label: 'AEAT — Cantidades destinadas a la amortización (regla del 3% y mobiliario)', url: 'https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025/c04-rendimientos-capital-inmobiliario/gastos-deducibles/cantidades-destinadas-amortizacion.html' },
     ],
     seoSections: [
       {
@@ -197,7 +225,7 @@ const BASE_PAGES = [
         { label: 'Segundo tramo de 600.000 € a 700.000 € (100.000 € al 11%)', value: '11.000 €' },
         { label: 'ITP total devengado (10,14% efectivo)', value: '71.000 €', total: true },
       ],
-      note: 'Los tipos reducidos (ej. 5% jóvenes ≤35 años) exigen cumplir límites de base imponible de IRPF y destino a vivienda habitual; usa la opción de tipo reducido solo como simulación orientativa.',
+      note: 'Los tipos reducidos (ej. 5% para jóvenes de hasta 35 años, inclusive) exigen cumplir límites de base imponible de IRPF y destino a vivienda habitual; usa la opción de tipo reducido solo como simulación orientativa.',
     },
     officialSources: [
       { label: 'Agència Tributària de Catalunya (ATC) — Tarifas y tipos TPO / AJD vigentes', url: 'https://atc.gencat.cat/es/tributs/itpajd/tpo/tarifes-tipus/' },
@@ -205,7 +233,7 @@ const BASE_PAGES = [
     seoSections: [
       {
         heading: 'Tramos del ITP y tipos bonificados en Cataluña',
-        body: 'En Cataluña el ITP general parte del 10% hasta 600.000 €, sube al 11% entre 600.000 € y 900.000 €, al 12% hasta 1.500.000 € y al 13% por el exceso (con tipo especial del 20% aplicable a grandes tenedores en determinados supuestos). Para vivienda habitual de jóvenes menores de 35 años que cumplan el límite de renta, familias numerosas, monoparentales o discapacidad existe el tipo reducido del 5%.',
+        body: 'En Cataluña el ITP general parte del 10% hasta 600.000 €, sube al 11% entre 600.000 € y 900.000 €, al 12% hasta 1.500.000 € y al 13% por el exceso (con tipo especial del 20% aplicable a grandes tenedores en determinados supuestos). Para vivienda habitual de jóvenes de hasta 35 años, inclusive, que cumplan el límite de renta, familias numerosas, monoparentales o discapacidad existe el tipo reducido del 5%.',
       },
       {
         heading: 'Obra nueva en Cataluña: IVA 10% + AJD 1,5%',
@@ -231,17 +259,17 @@ const BASE_PAGES = [
     lead:
       'Simula tus impuestos de compraventa en Madrid: ITP general del 6%, obra nueva con IVA 10% + AJD 0,75% y desglose completo de notaría, registro y tasación.',
     workedExample: {
-      heading: 'Caso práctico en Madrid: segunda mano de 280.000 € con hipoteca al 80%',
+      heading: 'Caso práctico en Madrid: 2.ª mano de 280.000 € con hipoteca al 80%',
       intro: 'Desglose orientativo de costes para una compra estándar a tipo general del 6% en la Comunidad de Madrid:',
       rows: [
-        { label: 'ITP Comunidad de Madrid (6,00%)', value: '16.800 €' },
-        { label: 'Notaría, Registro, Gestoría y Tasación (est.)', value: '2.498 €' },
-        { label: 'Entrada (20% no financiado) + gastos totales', value: '75.298 € en ahorros', total: true },
+        { label: 'ITP Comunidad de Madrid (6,00%)', value: fmtP(EX_MADRID_280.primaryTaxAmount) },
+        { label: 'Notaría, Registro, Gestoría y Tasación (est.)', value: fmtP(EX_MADRID_280.totalFormalities) },
+        { label: 'Entrada (20% no financiado) + gastos totales', value: `${fmtP(EX_MADRID_280.cashRequired)} en ahorros`, total: true },
       ],
       note: 'Si es vivienda habitual y su valor no supera 250.000 €, la Comunidad de Madrid contempla una bonificación del 10% sobre la cuota del ITP.',
     },
     officialSources: [
-      { label: 'Comunidad de Madrid — Portal del Contribuyente (ITPAJD)', url: 'https://www.comunidad.madrid/servicios/atencion-contribuyente/itp-ajd' },
+      { label: 'Comunidad de Madrid — Transmisiones Patrimoniales Onerosas (ITP y AJD)', url: 'https://www.comunidad.madrid/atencion-contribuyente/transmisiones-patrimoniales-onerosas' },
     ],
     seoSections: [
       {
@@ -386,7 +414,7 @@ const BASE_PAGES = [
       'Ranking interactivo y tabla oficial 2026 de dónde es más barato y más caro comprar vivienda en las 17 Comunidades Autónomas, Ceuta y Melilla según precio, segunda mano u obra nueva.',
     h1: 'Comparativa de ITP e impuestos de compra por Comunidad Autónoma (2026)',
     lead:
-      'Introduce el precio de una vivienda y ordena al instante las 17 Comunidades Autónomas, Ceuta y Melilla de más barata a más cara en impuestos y gastos reales de compraventa.',
+      'Introduce el precio de una vivienda y ordena al instante los 19 territorios (17 Comunidades Autónomas, Ceuta y Melilla) de más barato a más caro en impuestos y gastos estimados de compraventa a tipo general.',
     officialSources: [
       { label: 'Ministerio de Hacienda — Tributación Autonómica 2026 (ITP y AJD)', url: 'https://www.hacienda.gob.es/SGFAL/FinanciacionTerritorial/Autonomica/Capitulo-I-Tributacion-Autonomica-2026.pdf' },
       { label: 'BOE — Ley 5/2019 de Crédito Inmobiliario (gastos asumidos por el banco)', url: 'https://www.boe.es/buscar/act.php?id=BOE-A-2019-3814' },
@@ -412,7 +440,7 @@ const BASE_PAGES = [
       },
       {
         q: '¿Incluye esta tabla los gastos de notaría, registro y tasación?',
-        a: 'Sí. El ranking muestra por separado los impuestos autonómicos exactos y los gastos totales estimados (sumando notaría, registro, gestoría y tasación con hipoteca), para que veas el desembolso real completo.',
+        a: 'Sí. El ranking muestra por separado los impuestos autonómicos estimados según el tipo general vigente y los gastos totales estimados (sumando notaría, registro, gestoría y tasación con hipoteca), para que veas el desembolso orientativo completo.',
       },
     ],
   },
@@ -535,7 +563,7 @@ const BASE_PAGES = [
       'Descarga nuestra plantilla profesional sin macros (.xlsx, 5 pestañas con fórmulas vivas): gastos de compra por CCAA, rentabilidad neta e IRPF, cashflow a 30 años y control de alquileres.',
     h1: 'Plantilla Excel / Google Sheets de Inversión Inmobiliaria en España',
     lead:
-      'Archivo .xlsx nativo sin macros, 100% compatible con Microsoft Excel y Google Sheets: 5 pestañas conectadas con fórmulas vivas para analizar compras, simular 30 años y controlar cobros.',
+      'Archivo .xlsx nativo sin macros, compatible con Microsoft Excel y Google Sheets: 5 pestañas conectadas con fórmulas vivas para analizar compras, simular 30 años y controlar cobros.',
     faqs: [
       {
         q: '¿Funciona en Google Sheets y en Excel en español?',
@@ -563,8 +591,8 @@ const BASE_PAGES = [
         body: 'Todo el código matemático de PisoNeto se ejecuta localmente en tu navegador. Aplicamos el sistema francés de amortización hipotecaria, las escalas y tipos vigentes de ITP/IVA/IGIC/IPSI/AJD por Comunidad Autónoma, la Ley 5/2019 de Crédito Inmobiliario para gastos hipotecarios, el art. 23.1.b LIRPF y art. 14 RIRPF para la amortización fiscal del 3% y el art. 23.2 LIRPF (modificado por el RDL 29/2026) para las reducciones del alquiler.',
       },
       {
-        heading: 'Transparencia y Fase 1 gratuita',
-        body: 'Actualmente PisoNeto opera en su edición gratuita de Fase 1: sin cuentas de usuario, sin anuncios publicitarios y sin enlaces de afiliación ni pagos activos. Las cifras son orientativas para planificación financiera y no sustituyen el asesoramiento de un asesor fiscal o notario.',
+        heading: 'Transparencia y gratuidad',
+        body: 'PisoNeto es una herramienta gratuita, sin cuentas de usuario, sin anuncios publicitarios y sin enlaces de afiliación. Las cifras son orientativas para planificación financiera y no sustituyen el asesoramiento de un asesor fiscal o notario.',
       },
     ],
   },
@@ -581,7 +609,7 @@ const BASE_PAGES = [
     seoSections: [
       {
         heading: '1. Cero recopilación de datos financieros personales',
-        body: 'PisoNeto no dispone de base de datos ni solicita registro. Los importes de compra, ingresos, ahorros o rentas que introduces en las calculadoras se procesan exclusivamente en la memoria de tu navegador y opcionalmente en los parámetros de la URL si decides pulsar "Copiar enlace con mis datos".',
+        body: 'PisoNeto no dispone de base de datos ni solicita registro. Los importes de compra, ingresos, ahorros o rentas que introduces en las calculadoras se procesan exclusivamente en tu navegador. Si decides pulsar "Copiar enlace con mis datos", los valores se incluyen únicamente en el fragmento de URL (#hash), que los navegadores no transmiten a los servidores web.',
       },
       {
         heading: '2. Almacenamiento local y cookies',

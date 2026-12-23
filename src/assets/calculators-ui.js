@@ -2,6 +2,13 @@ import { MORTGAGE_PRESETS, PURCHASE_PRESETS, RENTAL_PRESETS, SORTED_CCAA_ENTRIES
 import { calculateMortgage, calculateMortgageEffort, calculatePurchaseCosts, calculateRentalYield } from '../lib/calculators.mjs';
 import { applyFormValues, buildShareUrl, formatEur, formatPctEs, initThemeAndNav, readFormValues, readHashParams, readQueryParams, renderBreakdownRows, setBarSegments, showToast } from './app.js';
 
+function setPrintInputsSummary(parts) {
+  const el = document.getElementById('print-inputs-summary');
+  if (!el) return;
+  const dateStr = new Date().toLocaleDateString('es-ES');
+  el.textContent = `Hipótesis (${dateStr}): ${parts.join(' · ')}`;
+}
+
 function syncPurchaseView() {
   const form = document.getElementById('calc-form');
   if (!form) return;
@@ -54,8 +61,31 @@ function syncPurchaseView() {
   renderBreakdownRows('purchase-breakdown', rows);
   const noteEl = document.getElementById('res-region-note');
   if (noteEl) {
-    noteEl.textContent = `${res.ccaaName}: ${res.ccaaNotes} ${values.buyerProfile === 'reducido' ? `Perfil reducido aplicado: ${res.itpReducedNote}` : ''}`;
+    const parts = [`${res.ccaaName}: ${res.ccaaNotes}`];
+    if (values.buyerProfile === 'reducido') {
+      if (res.reducedCapExceeded) {
+        parts.push(
+          `Límite superado: la base imponible (${formatEur(res.taxBase)}) excede el tope de ${formatEur(res.reducedMaxPrice)} del tipo reducido orientativo, por lo que se aplica el tipo general.`
+        );
+      } else {
+        parts.push(`Perfil reducido aplicado: ${res.itpReducedNote}`);
+      }
+    }
+    if (res.cliffJumpWarning) {
+      parts.push(res.cliffJumpWarning);
+    }
+    noteEl.textContent = parts.join(' ');
   }
+
+  setPrintInputsSummary([
+    res.ccaaName,
+    res.propertyType === 'obra-nueva' ? 'Obra nueva' : '2.ª mano',
+    values.buyerProfile === 'reducido' && !res.reducedCapExceeded ? 'Perfil reducido' : 'Tipo general',
+    `Precio ${formatEur(res.price)}`,
+    res.cadastralAdjustmentApplied ? `Catastro ${formatEur(res.taxBase)}` : null,
+    res.hasMortgage ? `Hipoteca ${res.mortgageLtvPct}%` : 'Al contado',
+    res.renovationBudget > 0 ? `Reforma ${formatEur(res.renovationBudget)}` : null,
+  ].filter(Boolean));
 
   const transferBtn = document.getElementById('transfer-rental-btn');
   if (transferBtn) {
@@ -120,14 +150,15 @@ function syncRentalView() {
     { label: 'IRPF', value: res.annualIrpfTax, cls: 'c-reno' },
   ]);
 
+  const occStr = String(res.occupancyMonths).replace('.', ',');
   renderBreakdownRows('rental-breakdown', [
     { label: 'Inversión total (compra + gastos + reforma)', value: formatEur(res.totalInvestment) },
     { label: 'Capital propio aportado', value: formatEur(res.ownCapitalInvested) },
-    { label: `Ingresos efectivos (${res.occupancyMonths} meses)`, value: `${formatEur(res.effectiveAnnualRent)}/año` },
+    { label: `Ingresos efectivos (${occStr} meses)`, value: `${formatEur(res.effectiveAnnualRent)}/año` },
     { label: 'Gastos anuales (OPEX: comunidad, IBI, seguros, mant.)', value: `-${formatEur(res.totalOpexAnnual)}/año` },
     { label: 'NOI (Beneficio operativo antes de deuda e IRPF)', value: `${formatEur(res.noiAnnual)}/año`, total: true },
     { label: res.hasMortgage ? `Cuota hipoteca (${formatEur(res.monthlyMortgage)}/mes)` : 'Sin hipoteca', value: `-${formatEur(res.annualMortgage)}/año` },
-    { label: 'Amortización fiscal est. 3% construcción (orientativa sin catastro)', value: `${formatEur(res.annualFiscalAmortization)}/año` },
+    { label: `Amortización fiscal deducible est. 3% (${occStr} meses, orientativa sin catastro)`, value: `${formatEur(res.deductibleAmortization)}/año` },
     { label: `Base imponible IRPF tras reducción (${values.irpfReductionPct}%)`, value: `${formatEur(res.taxableBaseIrpf)}/año` },
     { label: `IRPF estimado (${values.irpfMarginalRate}%)`, value: `-${formatEur(res.annualIrpfTax)}/año` },
     {
@@ -136,6 +167,15 @@ function syncRentalView() {
       total: true,
       tone: res.cashflowPostTaxAnnual >= 0 ? 'positive' : 'negative',
     },
+  ]);
+
+  setPrintInputsSummary([
+    isRooms ? `Habitaciones (${values.rooms} × ${formatEur(values.rentPerRoom)})` : `Tradicional (${formatEur(values.monthlyRent)}/mes)`,
+    `Compra ${formatEur(res.purchasePrice)}`,
+    `Gastos ${formatEur(res.purchaseCosts)}`,
+    `Ocupación ${occStr} meses`,
+    res.hasMortgage ? `Hipoteca ${formatEur(res.mortgageAmount)} al ${formatPctEs(values.mortgageTin, 2)}` : 'Sin hipoteca',
+    `IRPF marginal ${values.irpfMarginalRate}% · Reducción ${values.irpfReductionPct}%`,
   ]);
 
   const roomsBox = document.getElementById('rooms-irpf-box');
@@ -216,7 +256,23 @@ function syncMortgageView() {
   const yrsSaved = Math.floor(res.monthsSaved / 12);
   const remMo = res.monthsSaved % 12;
   document.getElementById('kpi-months-saved').textContent =
-    res.monthsSaved > 0 ? `${yrsSaved} años y ${remMo} meses menos` : 'Añade amortización extra para ver ahorro';
+    res.monthsSaved > 0
+      ? `${yrsSaved} años y ${remMo} meses menos`
+      : res.extraAnnualPayment > 0 && res.extraMode === 'cuota'
+        ? 'Mantienes el plazo y reduces las cuotas futuras'
+        : 'Añade amortización extra para ver ahorro';
+
+  setPrintInputsSummary([
+    `Hipoteca ${res.type}`,
+    `Capital ${formatEur(res.loanAmount)} (${formatPctEs(res.ltvPct, 0)} LTV)`,
+    `Plazo ${res.years} años`,
+    res.type === 'variable'
+      ? `TIN aplicado ${formatPctEs(res.variableRate, 2)}`
+      : res.type === 'mixta'
+        ? `Fijo ${formatPctEs(res.fixedRate, 2)} (${res.fixedYears} años) → Variable ${formatPctEs(res.variableRate, 2)}`
+        : `TIN fijo ${formatPctEs(res.fixedRate, 2)}`,
+    res.extraAnnualPayment > 0 ? `Amort. extra ${formatEur(res.extraAnnualPayment)}/año (${res.extraMode})` : null,
+  ].filter(Boolean));
 
   setBarSegments('mortgage-bar', [
     { label: 'Capital', value: res.loanAmount, cls: 'c-price' },
@@ -246,6 +302,10 @@ function syncEffortView() {
   const values = readFormValues(form);
   const res = calculateMortgageEffort(values);
 
+  const maxPriceLabel = document.getElementById('kpi-max-price-label');
+  if (maxPriceLabel) {
+    maxPriceLabel.textContent = `Precio máximo estimado (${res.maxLtvPct}% financiado)`;
+  }
   document.getElementById('kpi-max-price').textContent = formatEur(res.recommendedMaxPrice);
   document.getElementById('kpi-est-quota').textContent = `Cuota est.: ${formatEur(res.estimatedMonthlyPayment)}/mes (${formatPctEs(res.debtRatioPct)})`;
   document.getElementById('kpi-by-income').textContent = formatEur(res.maxPriceByIncome);
@@ -254,7 +314,16 @@ function syncEffortView() {
   document.getElementById('kpi-savings-gap').textContent =
     res.extraSavingsForIncomeCeiling > 0
       ? `Faltan ${formatEur(res.extraSavingsForIncomeCeiling)} para igualar ingresos`
-      : 'Tus ahorros cubren tu techo de ingresos';
+      : 'Tus ahorros superan el mínimo al ' + res.maxLtvPct + '%: podrías aportar más entrada';
+
+  setPrintInputsSummary([
+    res.ccaaName,
+    res.propertyType === 'obra-nueva' ? 'Obra nueva' : '2.ª mano',
+    `Ingresos ${formatEur(values.monthlyNetIncome)}/mes`,
+    `Ahorros ${formatEur(values.availableSavings)}`,
+    `Esfuerzo máx. ${values.maxEffortPct}%`,
+    `LTV ${res.maxLtvPct}% · TIN ${formatPctEs(values.interestRate, 2)} · ${values.years} años`,
+  ]);
 
   const badge = document.getElementById('res-limiting-badge');
   if (badge) {
@@ -287,17 +356,30 @@ function syncCcaaRankingView() {
   const values = readFormValues(form);
   const price = Math.max(0, Number(values.price) || 0);
   const propertyType = values.propertyType === 'obra-nueva' ? 'obra-nueva' : 'segunda-mano';
-  const buyerProfile = values.buyerProfile === 'reducido' ? 'reducido' : 'general';
   const hasMortgage = Boolean(values.hasMortgage);
 
-  const profileField = document.getElementById('buyerProfile')?.closest('.field');
-  if (profileField) profileField.hidden = propertyType === 'obra-nueva';
+  setPrintInputsSummary([
+    `Precio ${formatEur(price)}`,
+    propertyType === 'obra-nueva' ? 'Obra nueva (IVA/IGIC/IPSI + AJD)' : '2.ª mano (ITP general)',
+    hasMortgage ? 'Con tasación hipoteca' : 'Sin tasación hipoteca',
+  ]);
+
+  if (price <= 0) {
+    document.getElementById('rank-cheapest-name').textContent = '—';
+    document.getElementById('rank-cheapest-val').textContent = 'Introduce un precio > 0 €';
+    document.getElementById('rank-priciest-name').textContent = '—';
+    document.getElementById('rank-priciest-val').textContent = 'Introduce un precio > 0 €';
+    document.getElementById('rank-spread-val').textContent = '0 €';
+    document.getElementById('rank-spread-sub').textContent = 'Sin precio de compraventa';
+    tbody.innerHTML = '<tr><td colspan="6" class="muted">Introduce un precio de vivienda superior a 0 € para calcular el ranking.</td></tr>';
+    return;
+  }
 
   const ranked = SORTED_CCAA_ENTRIES.map(([slug, info]) => {
     const res = calculatePurchaseCosts({
       ccaa: slug,
       propertyType,
-      buyerProfile,
+      buyerProfile: 'general',
       price,
       hasMortgage,
       mortgageLtvPct: 80,
@@ -305,24 +387,32 @@ function syncCcaaRankingView() {
     return { slug, info, res };
   }).sort((a, b) => a.res.totalTaxes - b.res.totalTaxes || a.info.name.localeCompare(b.info.name, 'es'));
 
-  const cheapest = ranked[0];
-  const priciest = ranked[ranked.length - 1];
-  const spread = priciest.res.totalTaxes - cheapest.res.totalTaxes;
+  const minTax = ranked[0].res.totalTaxes;
+  const maxTax = ranked[ranked.length - 1].res.totalTaxes;
+  const cheapestTies = ranked.filter((x) => x.res.totalTaxes === minTax);
+  const priciestTies = ranked.filter((x) => x.res.totalTaxes === maxTax);
+  const formatTie = (list) =>
+    list.length <= 2 ? list.map((x) => x.info.name).join(' y ') : `${list[0].info.name} y ${list.length - 1} más`;
+  const spread = maxTax - minTax;
 
-  document.getElementById('rank-cheapest-name').textContent = cheapest.info.name;
-  document.getElementById('rank-cheapest-val').textContent = `${formatEur(cheapest.res.totalTaxes)} en impuestos`;
-  document.getElementById('rank-priciest-name').textContent = priciest.info.name;
-  document.getElementById('rank-priciest-val').textContent = `${formatEur(priciest.res.totalTaxes)} en impuestos`;
+  document.getElementById('rank-cheapest-name').textContent = formatTie(cheapestTies);
+  document.getElementById('rank-cheapest-val').textContent = `${formatEur(minTax)} en impuestos`;
+  document.getElementById('rank-priciest-name').textContent = formatTie(priciestTies);
+  document.getElementById('rank-priciest-val').textContent = `${formatEur(maxTax)} en impuestos`;
   document.getElementById('rank-spread-val').textContent = formatEur(spread);
   document.getElementById('rank-spread-sub').textContent = `Para una vivienda de ${formatEur(price)}`;
 
+  let currentRank = 1;
   tbody.innerHTML = ranked
     .map(({ slug, info, res }, idx) => {
+      if (idx > 0 && res.totalTaxes > ranked[idx - 1].res.totalTaxes) {
+        currentRank = idx + 1;
+      }
       const taxDesc = `${res.primaryTaxName} ${formatPctEs(res.primaryEffectiveRate, 2)}${res.ajdAmount > 0 ? ` + AJD ${formatPctEs(res.ajdRateApplied, 2)}` : ''}`;
-      const diff = idx === 0 ? 'Base más baja' : `+${formatEur(res.totalTaxes - cheapest.res.totalTaxes)}`;
+      const diff = res.totalTaxes === minTax ? 'Mínimo' : `+${formatEur(res.totalTaxes - minTax)}`;
       return `
         <tr>
-          <td class="tabular"><span class="rank-badge${idx < 3 ? ' is-top' : ''}">#${idx + 1}</span></td>
+          <td class="tabular"><span class="rank-badge${currentRank <= 3 ? ' is-top' : ''}">#${currentRank}</span></td>
           <td><a href="/comunidades/${slug}/"><strong>${info.name}</strong></a></td>
           <td class="tabular">${taxDesc}</td>
           <td class="tabular"><strong>${formatEur(res.totalTaxes)}</strong></td>

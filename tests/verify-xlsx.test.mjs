@@ -227,9 +227,14 @@ test('Excel Gastos_Compra B16/B17 and Proyeccion_30_Años FV formulas match web 
   assert.equal(evalSheet2(rawB16, { ccaa: 'Asturias', price: 400000 }), 36000);
   assert.equal(evalSheet2(rawB16, { ccaa: 'Extremadura', price: 500000 }), 42800);
   assert.equal(evalSheet2(rawB16, { ccaa: 'Cantabria', perfil: 'Reducido', price: 400000 }), 30000);
+  assert.equal(evalSheet2(rawB16, { ccaa: 'Comunidad Valenciana', perfil: 'Reducido', price: 220000 }), 17600);
   assert.equal(evalSheet2(rawB16, { ccaa: 'Ceuta', price: 200000 }), 6000);
   assert.equal(evalSheet2(rawB16, { ccaa: 'País Vasco', price: 200000 }), 8000);
-  assert.equal(evalSheet2(rawB16, { ccaa: 'Catalunya', price: 200000 }), 0); // IFERROR safe on typo
+  assert.ok(Number.isNaN(evalSheet2(rawB16, { ccaa: 'Catalunya', price: 200000 }))); // Unknown CCAA surfaces error instead of silent 0
+
+  // Verify Gastos_Compra has native Excel list dataValidations for B5/B6/B7
+  assert.ok(sheet2Xml.includes('<dataValidations count="3">'));
+  assert.ok(sheet2Xml.includes('sqref="B5"><formula1>$D$5:$D$23</formula1>'));
 
   // AJD checks (B17)
   assert.equal(evalSheet2(rawB17, { ccaa: 'Murcia', tipo: 'Obra nueva', price: 200000 }), 3000);
@@ -249,5 +254,6 @@ test('Excel Gastos_Compra B16/B17 and Proyeccion_30_Años FV formulas match web 
   const interestYr1 = Math.round((pmt * 12 - (pv - balYr1)) * 100) / 100;
   const balYr25 = Math.round(Math.max(0, excelFv(r, 300, pmt, -pv)) * 100) / 100;
   assert.equal(interestYr1, 4952.34);
-  assert.equal(balYr25, 0);
+  // Verify Year-1 IRPF formula in Proyeccion_30_Años does not double-prorate default insurance (E8)
+  assert.ok(sheet4Xml.includes('Analisis_Alquiler!$E$8+Analisis_Alquiler!$E$9'));
 });

@@ -3,7 +3,7 @@ import { CCAA_TAXES, IRPF_MARGINAL_BRACKETS, IRPF_REDUCTIONS, MORTGAGE_PRESETS, 
 import { calculatePurchaseCosts } from '../lib/calculators.mjs';
 import { escapeHtml } from './layout.mjs';
 
-const STATIC_EUR = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+const STATIC_EUR = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
 
 function fmtEurStatic(val) {
   return `${STATIC_EUR.format(Math.round(Number(val) || 0))} €`;
@@ -95,15 +95,15 @@ function renderRegionalDataMoat(slug, region) {
 
   return `
   <section class="content-card">
-    <h2>Tabla de gastos reales de compra en ${escapeHtml(region.name)} por precio (2026)</h2>
-    <p class="muted">Simulación automática a tipo general con hipoteca al 80% (incluye notaría, registro, gestoría y tasación homologada según Ley 5/2019):</p>
+    <h2>Tabla de gastos estimados de compra en ${escapeHtml(region.name)} por precio (2026)</h2>
+    <p class="muted">Simulación orientativa a tipo general con hipoteca al 80% (incluye notaría, registro, gestoría y tasación estimadas según Ley 5/2019):</p>
     <div class="table-scroll">
       <table class="data-table">
         <thead>
           <tr>
             <th>Precio vivienda</th>
-            <th>ITP 2ª mano</th>
-            <th>Total gastos 2ª mano</th>
+            <th>ITP 2.ª mano</th>
+            <th>Total gastos 2.ª mano</th>
             <th>Impuestos Obra nueva</th>
             <th>Ahorro req. (80% LTV)</th>
           </tr>
@@ -292,7 +292,7 @@ function renderPurchaseCalculator(page) {
           <div class="input-affix"><input type="number" id="price" min="0" step="1000" value="220000"><span class="affix">€</span></div>
         </div>
         <div class="field">
-          <label for="cadastralRefValue">Valor de referencia Catastro (opcional)</label>
+          <label for="cadastralRefValue">Valor de referencia del Catastro (opcional)</label>
           <div class="input-affix"><input type="number" id="cadastralRefValue" min="0" step="1000" value="0"><span class="affix">€</span></div>
         </div>
         <div class="field">
@@ -330,6 +330,7 @@ function renderPurchaseCalculator(page) {
         <h2>Desglose de gastos e inversión</h2>
         <span class="pill" id="res-ccaa-badge">${escapeHtml(region.name)}</span>
       </div>
+      <div class="print-inputs-summary" id="print-inputs-summary"></div>
       <div class="kpi-grid">
         <div class="kpi-box is-primary">
           <span class="kpi-label">Gastos de compra totales</span>
@@ -374,7 +375,7 @@ function renderPurchaseCalculator(page) {
         <thead>
           <tr>
             <th>Comunidad / Ciudad Autónoma</th>
-            <th>ITP General (2ª mano)</th>
+            <th>ITP General (2.ª mano)</th>
             <th>ITP Reducido ref.</th>
             <th>Obra Nueva</th>
             <th>AJD</th>
@@ -384,7 +385,7 @@ function renderPurchaseCalculator(page) {
       </table>
     </div>
     <div class="cta-row">
-      <a href="/comparativas/itp-por-comunidad-autonoma/" class="btn-secondary">Ver ranking interactivo de las 19 CCAA por precio →</a>
+      <a href="/comparativas/itp-por-comunidad-autonoma/" class="btn-secondary">Ver ranking interactivo de los 19 territorios por precio →</a>
     </div>
   </section>
 
@@ -398,9 +399,20 @@ function renderRentalCalculator(page) {
   const irpfOpts = IRPF_MARGINAL_BRACKETS.map(
     (b) => `<option value="${b.value}"${b.value === 30 ? ' selected' : ''}>${escapeHtml(b.label)}</option>`
   ).join('');
-  const redOpts = IRPF_REDUCTIONS.map(
-    (r) => `<option value="${r.value}"${r.value === 50 ? ' selected' : ''}>${escapeHtml(r.label)}</option>`
-  ).join('');
+  const irpfGroups = new Map();
+  for (const r of IRPF_REDUCTIONS) {
+    const g = r.group || 'General';
+    if (!irpfGroups.has(g)) irpfGroups.set(g, []);
+    irpfGroups.get(g).push(r);
+  }
+  const redOpts = [...irpfGroups.entries()]
+    .map(
+      ([grp, items]) =>
+        `<optgroup label="${escapeHtml(grp)}">${items
+          .map((r) => `<option value="${r.value}"${r.value === 50 ? ' selected' : ''}>${escapeHtml(r.label)}</option>`)
+          .join('')}</optgroup>`
+    )
+    .join('');
 
   return `
   ${renderPageHeader(page, 'Rentabilidad Neta + IRPF España')}
@@ -428,7 +440,7 @@ function renderRentalCalculator(page) {
           <div class="input-affix"><input type="number" id="purchaseCosts" min="0" step="500" value="18500"><span class="affix">€</span></div>
         </div>
         <div class="field">
-          <label for="renovationCost">Reforma y amueblamiento</label>
+          <label for="renovationCost">Reforma / mejora (mobiliario amortiza aparte al 10%)</label>
           <div class="input-affix"><input type="number" id="renovationCost" min="0" step="500" value="6000"><span class="affix">€</span></div>
         </div>
         <div class="field">
@@ -527,6 +539,7 @@ function renderRentalCalculator(page) {
         <h2>Rentabilidad y flujo de caja</h2>
         <span class="pill" id="res-rental-verdict">Analizando</span>
       </div>
+      <div class="print-inputs-summary" id="print-inputs-summary"></div>
       <div class="kpi-grid four-cols">
         <div class="kpi-box">
           <span class="kpi-label">Rentabilidad Bruta</span>
@@ -645,6 +658,7 @@ function renderMortgageCalculator(page) {
         <h2>Resultado y ahorro de intereses</h2>
         <span class="pill" id="res-ltv-badge">LTV 80%</span>
       </div>
+      <div class="print-inputs-summary" id="print-inputs-summary"></div>
       <div class="kpi-grid">
         <div class="kpi-box is-primary">
           <span class="kpi-label" id="kpi-quota-label">Cuota mensual</span>
@@ -754,12 +768,13 @@ function renderEffortCalculator(page) {
 
     <div class="calc-card results-card" aria-live="polite">
       <div class="card-head">
-        <h2>Tu techo de compra real</h2>
+        <h2>Precio máximo estimado según tus condiciones</h2>
         <span class="pill" id="res-limiting-badge">Limitado por ahorros</span>
       </div>
+      <div class="print-inputs-summary" id="print-inputs-summary"></div>
       <div class="kpi-grid">
         <div class="kpi-box is-accent">
-          <span class="kpi-label">Precio máximo recomendado</span>
+          <span class="kpi-label" id="kpi-max-price-label">Precio máximo estimado (80% financiado)</span>
           <strong class="kpi-val tabular" id="kpi-max-price">0 €</strong>
           <span class="kpi-sub tabular" id="kpi-est-quota">Cuota est.: 0 €/mes</span>
         </div>
@@ -798,26 +813,41 @@ function renderCcaaRankingPage(page) {
     return { slug, info, res };
   }).sort((a, b) => a.res.totalTaxes - b.res.totalTaxes || a.info.name.localeCompare(b.info.name, 'es'));
 
-  const cheapest = ranked[0];
-  const priciest = ranked[ranked.length - 1];
-  const maxSpread = priciest.res.totalTaxes - cheapest.res.totalTaxes;
+  const minTax = ranked[0].res.totalTaxes;
+  const maxTax = ranked[ranked.length - 1].res.totalTaxes;
+  const cheapestTies = ranked.filter((x) => x.res.totalTaxes === minTax);
+  const priciestTies = ranked.filter((x) => x.res.totalTaxes === maxTax);
+  const cheapestLabel =
+    cheapestTies.length <= 2
+      ? cheapestTies.map((x) => x.info.name).join(' y ')
+      : `${cheapestTies[0].info.name} y ${cheapestTies.length - 1} más`;
+  const priciestLabel =
+    priciestTies.length <= 2
+      ? priciestTies.map((x) => x.info.name).join(' y ')
+      : `${priciestTies[0].info.name} y ${priciestTies.length - 1} más`;
+  const maxSpread = maxTax - minTax;
 
+  let currentRank = 1;
   const staticRows = ranked
-    .map(
-      ({ slug, info, res }, idx) => `
+    .map(({ slug, info, res }, idx) => {
+      if (idx > 0 && res.totalTaxes > ranked[idx - 1].res.totalTaxes) {
+        currentRank = idx + 1;
+      }
+      const isLowest = res.totalTaxes === minTax;
+      return `
       <tr>
-        <td class="tabular"><span class="rank-badge${idx < 3 ? ' is-top' : ''}">#${idx + 1}</span></td>
+        <td class="tabular"><span class="rank-badge${currentRank <= 3 ? ' is-top' : ''}">#${currentRank}</span></td>
         <td><a href="/comunidades/${escapeHtml(slug)}/"><strong>${escapeHtml(info.name)}</strong></a></td>
         <td class="tabular">${escapeHtml(res.primaryTaxName)} ${fmtPctStatic(res.primaryEffectiveRate, 2)}${res.ajdAmount > 0 ? ` + AJD ${fmtPctStatic(res.ajdRateApplied, 2)}` : ''}</td>
         <td class="tabular"><strong>${fmtEurStatic(res.totalTaxes)}</strong></td>
         <td class="tabular">${fmtEurStatic(res.totalPurchaseExpenses)} (${fmtPctStatic(res.expensePctOverPrice)})</td>
-        <td class="tabular">${idx === 0 ? 'Base más baja' : `+${fmtEurStatic(res.totalTaxes - cheapest.res.totalTaxes)}`}</td>
-      </tr>`
-    )
+        <td class="tabular">${isLowest ? 'Mínimo' : `+${fmtEurStatic(res.totalTaxes - minTax)}`}</td>
+      </tr>`;
+    })
     .join('');
 
   return `
-  ${renderPageHeader(page, 'Dataset Fiscal 2026 · 19 Territorios')}
+  ${renderPageHeader(page, 'Comparativa Fiscal 2026 · 19 Territorios')}
   <section class="content-card">
     <form id="calc-form" class="ranking-controls" novalidate>
       <div class="field-grid ranking-grid">
@@ -826,17 +856,10 @@ function renderCcaaRankingPage(page) {
           <div class="input-affix"><input type="number" id="price" min="20000" step="10000" value="${defaultPrice}"><span class="affix">€</span></div>
         </div>
         <div class="field">
-          <label for="propertyType">Tipo de vivienda</label>
+          <label for="propertyType">Tipo de vivienda (tipo general)</label>
           <select id="propertyType" name="propertyType">
-            <option value="segunda-mano" selected>Segunda mano (ITP)</option>
+            <option value="segunda-mano" selected>Segunda mano (ITP general)</option>
             <option value="obra-nueva">Obra nueva (IVA/IGIC/IPSI + AJD)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="buyerProfile">Perfil comprador (2ª mano)</label>
-          <select id="buyerProfile" name="buyerProfile">
-            <option value="general" selected>Tipo general estándar</option>
-            <option value="reducido">Tipo reducido (orientativo)</option>
           </select>
         </div>
         <div class="field check-field ranking-check">
@@ -853,16 +876,17 @@ function renderCcaaRankingPage(page) {
     </form>
 
     <div class="results-card ranking-results" aria-live="polite">
+      <div class="print-inputs-summary" id="print-inputs-summary"></div>
       <div class="kpi-grid">
         <div class="kpi-box is-accent">
           <span class="kpi-label">Más barata en impuestos</span>
-          <strong class="kpi-val" id="rank-cheapest-name">${escapeHtml(cheapest.info.name)}</strong>
-          <span class="kpi-sub tabular" id="rank-cheapest-val">${fmtEurStatic(cheapest.res.totalTaxes)} en impuestos</span>
+          <strong class="kpi-val" id="rank-cheapest-name">${escapeHtml(cheapestLabel)}</strong>
+          <span class="kpi-sub tabular" id="rank-cheapest-val">${fmtEurStatic(minTax)} en impuestos</span>
         </div>
         <div class="kpi-box is-primary">
           <span class="kpi-label">Más cara en impuestos</span>
-          <strong class="kpi-val" id="rank-priciest-name">${escapeHtml(priciest.info.name)}</strong>
-          <span class="kpi-sub tabular" id="rank-priciest-val">${fmtEurStatic(priciest.res.totalTaxes)} en impuestos</span>
+          <strong class="kpi-val" id="rank-priciest-name">${escapeHtml(priciestLabel)}</strong>
+          <span class="kpi-sub tabular" id="rank-priciest-val">${fmtEurStatic(maxTax)} en impuestos</span>
         </div>
         <div class="kpi-box">
           <span class="kpi-label">Diferencia fiscal máxima</span>
@@ -876,16 +900,17 @@ function renderCcaaRankingPage(page) {
           <thead>
             <tr>
               <th>Pos.</th>
-              <th>Comunidad / Ciudad Autónoma</th>
+              <th>Territorio</th>
               <th>Impuesto aplicado</th>
               <th>Total impuestos</th>
               <th>Total gastos compra</th>
-              <th>Diferencia vs #1</th>
+              <th>Diferencia respecto al mínimo</th>
             </tr>
           </thead>
           <tbody id="ccaa-ranking-body">${staticRows}</tbody>
         </table>
       </div>
+      <p class="region-note">Comparativa a tipo general estándar para comparar territorios en igualdad de condiciones. Para simular bonificaciones específicas (jóvenes, vivienda habitual o familia numerosa), entra en la guía de cada territorio.</p>
       ${renderPrintBrandFooter()}
     </div>
   </section>
@@ -899,7 +924,7 @@ function renderComparisonPage(page) {
   const cols = page.comparisonTable.columns;
   const rows = page.comparisonTable.rows;
   return `
-  ${renderPageHeader(page, 'Comparativa Neutral · Datos 2026')}
+  ${renderPageHeader(page, 'Comparativa · Datos 2026')}
   <section class="content-card">
     <div class="table-scroll">
       <table class="data-table">
@@ -943,7 +968,7 @@ function renderTemplatePage(page) {
           <li><strong>5. Control de Alquileres:</strong> Registro mensual de rentas cobradas y gastos deducibles listo para la declaración de la Renta.</li>
         </ul>
         <div class="cta-row">
-          <a href="${escapeHtml(SITE.templatePath)}" download="${escapeHtml(SITE.templateFilename)}" class="btn-primary">Descargar Plantilla .XLSX Gratis (Fase 1)</a>
+          <a href="${escapeHtml(SITE.templatePath)}" download="${escapeHtml(SITE.templateFilename)}" class="btn-primary">Descargar Plantilla .XLSX Gratis</a>
           <a href="/rentabilidad-alquiler/" class="btn-secondary">Probar Calculadora Web →</a>
         </div>
         <!-- PHASE 2 HOOK: Sustituir o complementar descarga gratuita con checkout de versión Pro ampliada en Fase 2 -->
@@ -955,7 +980,7 @@ function renderTemplatePage(page) {
           <div class="bd-row"><span>Macros VBA</span><strong>Ninguna (100% fórmulas limpias)</strong></div>
           <div class="bd-row"><span>Pestañas</span><strong>5 hojas enlazadas</strong></div>
           <div class="bd-row"><span>Cobertura fiscal</span><strong>19 territorios de España</strong></div>
-          <div class="bd-row"><span>Coste en Fase 1</span><strong>0 € (descarga directa)</strong></div>
+          <div class="bd-row"><span>Coste</span><strong>0 € (descarga directa sin registro)</strong></div>
         </div>
       </div>
     </div>
@@ -966,7 +991,7 @@ function renderTemplatePage(page) {
 function renderHubHome(page) {
   return `
   <section class="home-hero">
-    <span class="hero-badge">Mercado Inmobiliario España · Edición Gratuita Fase 1</span>
+    <span class="hero-badge">Calculadoras gratuitas · Sin registro · Datos fiscales diciembre 2026</span>
     <h1>${escapeHtml(page.h1)}</h1>
     <p class="hero-lead">${escapeHtml(page.lead)}</p>
     <div class="cta-row">
@@ -1019,10 +1044,10 @@ function renderHubHome(page) {
   </section>
 
   <section class="content-card">
-    <h2>Comparativas neutrales y plantilla profesional</h2>
+    <h2>Comparativas y plantilla profesional</h2>
     <div class="three-col-links">
       <a href="/comparativas/itp-por-comunidad-autonoma/" class="mini-card">
-        <h3>Ranking ITP en las 19 CCAA (2026)</h3>
+        <h3>Ranking de ITP en los 19 territorios (2026)</h3>
         <p>Compara en euros dónde es más barato o más caro comprar vivienda.</p>
       </a>
       <a href="/comparativas/hipoteca-fija-vs-mixta-vs-variable/" class="mini-card">

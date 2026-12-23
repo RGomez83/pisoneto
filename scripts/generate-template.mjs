@@ -221,6 +221,11 @@ class SheetBuilder {
     this.active = active;
     this.rows = new Map();
     this.merges = [];
+    this.validations = [];
+  }
+
+  addListValidation(sqref, formula1) {
+    this.validations.push({ sqref, formula1 });
   }
 
   set(row1, col0, value, style = 0) {
@@ -276,6 +281,16 @@ class SheetBuilder {
         ? `<mergeCells count="${this.merges.length}">${this.merges.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>`
         : '';
 
+    const validationsXml =
+      this.validations.length > 0
+        ? `<dataValidations count="${this.validations.length}">${this.validations
+            .map(
+              (v) =>
+                `<dataValidation type="list" allowBlank="0" showInputMessage="1" showErrorMessage="1" sqref="${v.sqref}"><formula1>${xmlEscape(v.formula1)}</formula1></dataValidation>`
+            )
+            .join('')}</dataValidations>`
+        : '';
+
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
   <sheetViews>
@@ -285,6 +300,7 @@ class SheetBuilder {
   <cols>${colsXml}</cols>
   <sheetData>${rowsXml}</sheetData>
   ${mergesXml}
+  ${validationsXml}
 </worksheet>`;
   }
 }
@@ -343,7 +359,7 @@ function buildBracketsExcelExpr(baseRef, brackets, mode = 'marginal') {
 }
 
 function buildExcelGeneralItpExpr(baseRef, ccaaRef) {
-  let fallback = `${baseRef}*IFERROR(INDEX($E$5:$E$23,MATCH(${ccaaRef},$D$5:$D$23,0)),0)`;
+  let fallback = `${baseRef}*INDEX($E$5:$E$23,MATCH(${ccaaRef},$D$5:$D$23,0))`;
   const multi = SORTED_CCAA_ENTRIES.filter(([, info]) => info.itpBrackets.length > 1);
   for (let i = multi.length - 1; i >= 0; i--) {
     const [, info] = multi[i];
@@ -354,20 +370,20 @@ function buildExcelGeneralItpExpr(baseRef, ccaaRef) {
 }
 
 function buildExcelReducedItpExpr(baseRef, ccaaRef) {
-  let fallback = `${baseRef}*IFERROR(INDEX($F$5:$F$23,MATCH(${ccaaRef},$D$5:$D$23,0)),0)`;
+  let fallback = `${baseRef}*INDEX($F$5:$F$23,MATCH(${ccaaRef},$D$5:$D$23,0))`;
   const multiRed = SORTED_CCAA_ENTRIES.filter(
     ([, info]) => Array.isArray(info.itpReducedBrackets) && info.itpReducedBrackets.length > 1
   );
   for (let i = multiRed.length - 1; i >= 0; i--) {
     const [, info] = multiRed[i];
-    const expr = buildBracketsExcelExpr(baseRef, info.itpReducedBrackets, 'marginal');
+    const expr = buildBracketsExcelExpr(baseRef, info.itpReducedBrackets, info.itpReducedMode || 'marginal');
     fallback = `IF(${ccaaRef}="${info.name}",${expr},${fallback})`;
   }
   return fallback;
 }
 
 function buildExcelAjdExpr(baseRef, ccaaRef) {
-  let fallback = `${baseRef}*IFERROR(INDEX($H$5:$H$23,MATCH(${ccaaRef},$D$5:$D$23,0)),0)`;
+  let fallback = `${baseRef}*INDEX($H$5:$H$23,MATCH(${ccaaRef},$D$5:$D$23,0))`;
   const threshAjd = SORTED_CCAA_ENTRIES.filter(([, info]) => Boolean(info.ajdThreshold));
   for (let i = threshAjd.length - 1; i >= 0; i--) {
     const [, info] = threshAjd[i];
@@ -466,9 +482,12 @@ export function buildWorkbook() {
   s2.formula(
     16,
     1,
-    `IF(B6="Segunda mano",IF(B7="Reducido",${buildExcelReducedItpExpr('B15', 'B5')},${buildExcelGeneralItpExpr('B15', 'B5')}),B8*IFERROR(INDEX($G$5:$G$23,MATCH(B5,$D$5:$D$23,0)),0))`,
+    `IF(B6="Segunda mano",IF(B7="Reducido",${buildExcelReducedItpExpr('B15', 'B5')},${buildExcelGeneralItpExpr('B15', 'B5')}),B8*INDEX($G$5:$G$23,MATCH(B5,$D$5:$D$23,0)))`,
     10
   );
+  s2.addListValidation('B5', '$D$5:$D$23');
+  s2.addListValidation('B6', '"Segunda mano,Obra nueva"');
+  s2.addListValidation('B7', '"General,Reducido"');
   s2.set(17, 0, 'AJD Obra Nueva (0 € en segunda mano)', 9);
   s2.formula(17, 1, `IF(B6="Obra nueva",${buildExcelAjdExpr('B15', 'B5')},0)`, 10);
   s2.set(18, 0, 'Notaría + Registro + Gestoría compraventa', 9);
@@ -653,11 +672,11 @@ export function buildWorkbook() {
     );
     s4.formula(r, 7, `IF(F${r}>0,MAX(0,${prevBalRef}-I${r}),0)`, 10);
     s4.formula(r, 6, `IF(F${r}>0,MAX(0,F${r}-H${r}),0)`, 10);
-    // IRPF Est. (prorated by rented fraction and excluding non-deductible maintenance provision)
+    // IRPF Est. (prorated by rented fraction on fixed bills/interest/amortization, without double-prorating default insurance and excluding maintenance provision)
     s4.formula(
       r,
       9,
-      `MAX(0,C${r}-(D${r}-C${r}*Analisis_Alquiler!$E$9)*(Analisis_Alquiler!$B$16/12)-G${r}*(Analisis_Alquiler!$B$16/12)-Analisis_Alquiler!$E$21*(Analisis_Alquiler!$B$16/12))*(1-Analisis_Alquiler!$E$23)*Analisis_Alquiler!$E$22`,
+      `MAX(0,C${r}-((D${r}-C${r}*(Analisis_Alquiler!$E$8+Analisis_Alquiler!$E$9))*(Analisis_Alquiler!$B$16/12)+C${r}*Analisis_Alquiler!$E$8)-MIN(C${r},G${r}*(Analisis_Alquiler!$B$16/12))-Analisis_Alquiler!$E$21*(Analisis_Alquiler!$B$16/12))*(1-Analisis_Alquiler!$E$23)*Analisis_Alquiler!$E$22`,
       10
     );
     // Cashflow Neto

@@ -49,6 +49,9 @@ test('All static HTML routes exist with unique titles, descriptions, canonicals,
 
     const ldBlocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
     assert.ok(ldBlocks.length >= 2, `Expected JSON-LD blocks in ${htmlPath}`);
+    if (page.path === '/') {
+      assert.ok(!html.includes('"@type":"BreadcrumbList"'), 'Home page must not emit 1-item BreadcrumbList');
+    }
     for (const block of ldBlocks) {
       assert.doesNotThrow(() => JSON.parse(block[1]), `Invalid JSON-LD in ${htmlPath}`);
     }
@@ -143,7 +146,7 @@ test('GEO artifacts (llms.txt, llms-full.txt, Dataset JSON-LD), 19 CCAA data tab
     assert.ok(llmsFull.includes(info.name), `llms-full.txt missing ${info.name}`);
 
     const regionHtml = fs.readFileSync(path.join(DIST, 'comunidades', slug, 'index.html'), 'utf8');
-    assert.ok(regionHtml.includes('Tabla de gastos reales de compra en'), `Missing Data Moat price table in ${slug}`);
+    assert.ok(regionHtml.includes('Tabla de gastos estimados de compra en'), `Missing Data Moat price table in ${slug}`);
     assert.ok(regionHtml.includes('Fuentes normativas oficiales'), `Missing official sources in ${slug}`);
   }
 

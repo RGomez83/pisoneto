@@ -57,9 +57,10 @@ function buildJsonLd(page) {
           },
         };
 
-  const graphs = [
-    primarySchema,
-    {
+  const graphs = [primarySchema];
+
+  if (page.path !== '/') {
+    graphs.push({
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       itemListElement: [
@@ -69,19 +70,15 @@ function buildJsonLd(page) {
           name: 'Inicio',
           item: `${SITE.url}/`,
         },
-        ...(page.path !== '/'
-          ? [
-              {
-                '@type': 'ListItem',
-                position: 2,
-                name: page.h1,
-                item: canonical,
-              },
-            ]
-          : []),
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: page.h1,
+          item: canonical,
+        },
       ],
-    },
-  ];
+    });
+  }
 
   if (
     page.path === '/' ||
@@ -208,7 +205,7 @@ export function renderLayout(page, bodyHtml, assets = { cssPath: '/assets/styles
           </span>
         </a>
         <p class="muted">Calculadoras financieras y fiscales gratuitas para comprar o invertir en vivienda en España. Todos los cálculos se ejecutan en tu navegador sin registro.</p>
-        <p class="phase-badge">Edición Gratuita Fase 1 · Sin Anuncios · Sin Enlaces de Afiliado · Datos 2026</p>
+        <p class="phase-badge">Calculadoras gratuitas · Sin registro · Datos fiscales actualizados diciembre 2026</p>
       </div>
       <div>
         <h3>Calculadoras</h3>

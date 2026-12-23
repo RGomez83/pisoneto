@@ -12,7 +12,7 @@ export const SITE = {
     { href: '/rentabilidad-alquiler/', label: 'Rentabilidad' },
     { href: '/simulador-hipoteca/', label: 'Hipoteca' },
     { href: '/esfuerzo-hipotecario/', label: 'Esfuerzo' },
-    { href: '/comparativas/hipoteca-fija-vs-mixta-vs-variable/', label: 'Comparativas' },
+    { href: '/comparativas/itp-por-comunidad-autonoma/', label: 'Comparativas' },
     { href: '/plantillas/excel-inversion-inmobiliaria/', label: 'Plantilla Excel' },
   ],
   footerLinks: {
