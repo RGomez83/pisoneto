@@ -470,7 +470,7 @@ const BASE_PAGES = [
         ['Suministros (luz, agua, internet)', 'Los paga el inquilino', 'Habitualmente los asume o prorratea el propietario'],
         ['Tiempo de gestión y rotación', 'Bajo (estancias de 3-5 años)', 'Medio-alto (alta rotación anual, limpieza zonas comunes)'],
         ['Riesgo de vacancia total', '0% o 100% al cambiar inquilino', 'Diversificado entre 3-4 habitaciones independientes'],
-        ['Reducción IRPF (50%-90%)', 'Aplicable como vivienda habitual (art. 23.2 LIRPF)', 'Aplicable si son contratos LAU de vivienda habitual (no temporada/turístico)'],
+        ['Reducción IRPF (RDL 29/2026 y transitorio)', 'Aplicable como vivienda habitual (art. 23.2 LIRPF: 15%-100%)', 'Aplicable si son contratos LAU de vivienda habitual (no temporada/turístico)'],
       ],
     },
     seoSections: [
@@ -543,7 +543,7 @@ const BASE_PAGES = [
       },
       {
         q: '¿Qué incluye cada una de las 5 pestañas?',
-        a: '1) Resumen_Ejecutivo (KPIs y semáforo de la operación), 2) Gastos_Compra (tabla automática con las 17 CCAA + Ceuta y Melilla), 3) Analisis_Alquiler (tradicional o habitaciones + IRPF), 4) Proyeccion_30_Anos (cashflow, saldo hipotecario y patrimonio acumulado) y 5) Control_Alquileres (registro mensual de rentas y gastos deducibles).',
+        a: '1) Resumen Ejecutivo (KPIs y semáforo de la operación), 2) Gastos de Compra (tabla automática con las 17 CCAA + Ceuta y Melilla), 3) Análisis de Alquiler (tradicional o habitaciones + IRPF), 4) Proyección a 30 Años (cashflow, saldo hipotecario y patrimonio acumulado) y 5) Control de Alquileres (registro mensual de rentas y gastos deducibles).',
       },
     ],
   },

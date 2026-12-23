@@ -419,11 +419,11 @@ export function buildWorkbook() {
   s1.set(8, 3, 'Cashflow Real Acumulado (Control)', 14);
   s1.formula(8, 4, 'Control_Alquileres!L16', 15);
   s1.set(9, 3, 'Patrimonio Neto proyectado Año 10', 14);
-  s1.formula(9, 4, 'Proyeccion_30_Anos!L15', 15);
+  s1.formula(9, 4, "'Proyeccion_30_Años'!L15", 15);
   s1.set(10, 3, 'Patrimonio Neto proyectado Año 30', 14);
-  s1.formula(10, 4, 'Proyeccion_30_Anos!L35', 15);
+  s1.formula(10, 4, "'Proyeccion_30_Años'!L35", 15);
   s1.set(11, 3, 'Cashflow Acumulado 30 años', 14);
-  s1.formula(11, 4, 'Proyeccion_30_Anos!M35', 15);
+  s1.formula(11, 4, "'Proyeccion_30_Años'!M35", 15);
 
   s1.set(14, 0, 'GUÍA RÁPIDA DE COLORES', 3);
   s1.merge('A14:E14');
@@ -595,8 +595,8 @@ export function buildWorkbook() {
   s3.set(33, 0, 'Cashflow Mensual Neto (después de hipoteca e IRPF)', 18);
   s3.formula(33, 1, '(B28-E17-E25)/12', 19);
 
-  // 4. Proyeccion_30_Anos
-  const s4 = new SheetBuilder('Proyeccion_30_Anos', [8, 15, 14, 13, 13, 14, 13, 13, 15, 12, 15, 16, 16, 12], 5, false);
+  // 4. Proyeccion_30_Años
+  const s4 = new SheetBuilder('Proyeccion_30_Años', [8, 15, 14, 13, 13, 14, 13, 13, 15, 12, 15, 16, 16, 12], 5, false);
   s4.set(1, 0, 'Proyección Financiera y Patrimonial a 30 Años', 1);
   s4.merge('A1:N1');
   s4.set(2, 0, 'Hipótesis macro editables:', 3);

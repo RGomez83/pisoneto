@@ -936,11 +936,11 @@ function renderTemplatePage(page) {
         <h2>Qué resuelve esta hoja profesional</h2>
         <p>Diseñada específicamente para el mercado inmobiliario y fiscal español. Sustituye hojas improvisadas por un libro conectado donde cambias el precio o la Comunidad Autónoma y se recalculan impuestos, hipoteca, IRPF y flujo de caja a 30 años al instante.</p>
         <ul class="feature-list">
-          <li><strong>1. Resumen_Ejecutivo:</strong> Panel de KPIs, semáforo de viabilidad y resumen YTD de cobros reales.</li>
-          <li><strong>2. Gastos_Compra:</strong> Tabla automática con las 17 CCAA + Ceuta y Melilla (ITP, IVA/IGIC/IPSI y AJD) mediante <code>INDEX/MATCH</code>.</li>
-          <li><strong>3. Analisis_Alquiler:</strong> Selector Tradicional / Habitaciones, OPEX, hipoteca (<code>PMT</code>) y cálculo fiscal de IRPF con reducción 50%-90%.</li>
-          <li><strong>4. Proyeccion_30_Anos:</strong> Tabla dinámica año 1 a 30 con revalorización, inflación de rentas, amortización de deuda y patrimonio neto.</li>
-          <li><strong>5. Control_Alquileres:</strong> Registro mensual de rentas cobradas y gastos deducibles listo para la declaración de la Renta.</li>
+          <li><strong>1. Resumen Ejecutivo:</strong> Panel de KPIs, semáforo de viabilidad y resumen YTD de cobros reales.</li>
+          <li><strong>2. Gastos de Compra:</strong> Tabla automática con las 17 CCAA + Ceuta y Melilla (ITP, IVA/IGIC/IPSI y AJD) mediante <code>INDEX/MATCH</code>.</li>
+          <li><strong>3. Análisis de Alquiler:</strong> Selector Tradicional / Habitaciones, OPEX, hipoteca (<code>PMT</code>) y cálculo fiscal de IRPF (RDL 29/2026 y régimen transitorio).</li>
+          <li><strong>4. Proyección a 30 Años:</strong> Tabla dinámica año 1 a 30 con revalorización, inflación de rentas, amortización de deuda y patrimonio neto.</li>
+          <li><strong>5. Control de Alquileres:</strong> Registro mensual de rentas cobradas y gastos deducibles listo para la declaración de la Renta.</li>
         </ul>
         <div class="cta-row">
           <a href="${escapeHtml(SITE.templatePath)}" download="${escapeHtml(SITE.templateFilename)}" class="btn-primary">Descargar Plantilla .XLSX Gratis (Fase 1)</a>

@@ -93,7 +93,7 @@ test('XLSX ZIP structure, OOXML parts, styles, sharedStrings, and formulas are v
     'Resumen_Ejecutivo',
     'Gastos_Compra',
     'Analisis_Alquiler',
-    'Proyeccion_30_Anos',
+    'Proyeccion_30_Años',
     'Control_Alquileres',
   ]) {
     assert.ok(workbookXml.includes(`name="${sheetName}"`), `Workbook missing sheet ${sheetName}`);
@@ -168,7 +168,7 @@ test('Excel Gastos_Compra CCAA lookup table matches SORTED_CCAA_ENTRIES (web-Exc
   }
 });
 
-test('Excel Gastos_Compra B16/B17 and Proyeccion_30_Anos FV formulas match web engine across edge cases', () => {
+test('Excel Gastos_Compra B16/B17 and Proyeccion_30_Años FV formulas match web engine across edge cases', () => {
   const buf = fs.readFileSync(XLSX_PATH);
   const entries = readZipEntries(buf);
   const sheet2Xml = entries.get('xl/worksheets/sheet2.xml');
