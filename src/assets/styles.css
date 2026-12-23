@@ -1176,3 +1176,137 @@ h3 {
     grid-template-columns: 1fr;
   }
 }
+
+/* CCAA Ranking Comparator */
+.ranking-controls {
+  margin-bottom: 1.25rem;
+}
+
+.ranking-grid {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  align-items: end;
+}
+
+.ranking-check {
+  padding-bottom: 0.45rem;
+}
+
+.ranking-results {
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.rank-badge.is-top {
+  background: var(--emerald-soft);
+  color: var(--emerald);
+}
+
+/* Print / PDF Summary ("Made with PisoNeto") */
+.print-brand-footer {
+  display: none;
+}
+
+@media print {
+  :root,
+  :root[data-theme="dark"] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --navy: #1e3a8a;
+    --navy-soft: #eff6ff;
+    --emerald: #047857;
+    --emerald-soft: #ecfdf5;
+    --amber: #b45309;
+    --amber-soft: #fffbeb;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11pt;
+  }
+
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .breadcrumbs,
+  .preset-bar,
+  .form-card,
+  .ranking-controls,
+  .form-actions,
+  .excel-cta-banner,
+  .toast,
+  .cta-row,
+  .content-card:not(:has(.ranking-results)) {
+    display: none !important;
+  }
+
+  .main-content {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .page-hero {
+    margin-bottom: 0.75rem !important;
+    padding: 0 !important;
+  }
+
+  .page-hero h1 {
+    font-size: 16pt !important;
+    margin: 0 0 0.25rem !important;
+  }
+
+  .hero-badge,
+  .hero-lead {
+    font-size: 9.5pt !important;
+  }
+
+  .calc-shell {
+    display: block !important;
+    margin: 0 !important;
+  }
+
+  .calc-card,
+  .results-card,
+  .content-card {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .kpi-grid,
+  .breakdown-table,
+  .callout-box {
+    break-inside: avoid;
+  }
+
+  .print-brand-footer {
+    display: block !important;
+    margin-top: 1rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid #cbd5e1;
+    font-size: 9pt;
+    color: #475569;
+    text-align: center;
+  }
+}

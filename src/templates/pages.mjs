@@ -1,6 +1,118 @@
 import { SITE } from '../data/site.mjs';
 import { CCAA_TAXES, IRPF_MARGINAL_BRACKETS, IRPF_REDUCTIONS, MORTGAGE_PRESETS, PURCHASE_PRESETS, RENTAL_PRESETS, SORTED_CCAA_ENTRIES } from '../data/taxes.mjs';
+import { calculatePurchaseCosts } from '../lib/calculators.mjs';
 import { escapeHtml } from './layout.mjs';
+
+const STATIC_EUR = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+
+function fmtEurStatic(val) {
+  return `${STATIC_EUR.format(Math.round(Number(val) || 0))} €`;
+}
+
+function fmtPctStatic(val, decimals = 1) {
+  return `${(Number(val) || 0).toFixed(decimals).replace('.', ',')}%`;
+}
+
+function renderPrintBrandFooter() {
+  return `<div class="print-brand-footer"><strong>PisoNeto</strong> · Simulación orientativa generada con <strong>${escapeHtml(SITE.url)}</strong> (Fiscalidad España 2026 · 100% local y sin registro).</div>`;
+}
+
+function renderRegionalDataMoat(slug, region) {
+  const hasHighTier =
+    region.itpBrackets.some((b) => b.upTo >= 600000 && b.upTo !== Infinity) ||
+    Boolean(region.ajdThreshold);
+  const samplePrices = hasHighTier ? [150000, 250000, 400000, 600000, 1100000] : [150000, 250000, 400000, 600000];
+
+  const priceRows = samplePrices
+    .map((price) => {
+      const used = calculatePurchaseCosts({
+        ccaa: slug,
+        propertyType: 'segunda-mano',
+        buyerProfile: 'general',
+        price,
+        hasMortgage: true,
+        mortgageLtvPct: 80,
+      });
+      const fresh = calculatePurchaseCosts({
+        ccaa: slug,
+        propertyType: 'obra-nueva',
+        buyerProfile: 'general',
+        price,
+        hasMortgage: true,
+        mortgageLtvPct: 80,
+      });
+      return `
+        <tr>
+          <td class="tabular"><strong>${fmtEurStatic(price)}</strong></td>
+          <td class="tabular">${fmtEurStatic(used.primaryTaxAmount)} (${fmtPctStatic(used.primaryEffectiveRate, 2)})</td>
+          <td class="tabular">${fmtEurStatic(used.totalPurchaseExpenses)} (${fmtPctStatic(used.expensePctOverPrice)})</td>
+          <td class="tabular">${fmtEurStatic(fresh.totalTaxes)} (${escapeHtml(region.newBuildTaxName)} + AJD)</td>
+          <td class="tabular">${fmtEurStatic(used.cashRequired)}</td>
+        </tr>`;
+    })
+    .join('');
+
+  let bracketsHtml = '';
+  if (region.itpBrackets.length > 1) {
+    const isThreshold = region.itpMode === 'threshold';
+    let prev = 0;
+    const bRows = region.itpBrackets
+      .map((b) => {
+        const rangeLabel =
+          b.upTo === Infinity
+            ? `Más de ${fmtEurStatic(prev)}`
+            : prev === 0
+              ? `Hasta ${fmtEurStatic(b.upTo)}`
+              : `De ${fmtEurStatic(prev)} a ${fmtEurStatic(b.upTo)}`;
+        prev = b.upTo;
+        return `
+          <tr>
+            <td>${escapeHtml(rangeLabel)}</td>
+            <td class="tabular"><strong>${fmtPctStatic(b.rate, 2)}</strong></td>
+            <td>${isThreshold ? 'Sobre toda la base imponible (umbral)' : 'Progresivo marginal sobre el tramo'}</td>
+          </tr>`;
+      })
+      .join('');
+
+    bracketsHtml = `
+  <section class="content-card">
+    <h2>Escala oficial de ITP en ${escapeHtml(region.name)} (2026)</h2>
+    <p class="muted">${escapeHtml(region.notes)}</p>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tramo / Base imponible</th>
+            <th>Tipo general ITP</th>
+            <th>Regla de aplicación</th>
+          </tr>
+        </thead>
+        <tbody>${bRows}</tbody>
+      </table>
+    </div>
+  </section>`;
+  }
+
+  return `
+  <section class="content-card">
+    <h2>Tabla de gastos reales de compra en ${escapeHtml(region.name)} por precio (2026)</h2>
+    <p class="muted">Simulación automática a tipo general con hipoteca al 80% (incluye notaría, registro, gestoría y tasación homologada según Ley 5/2019):</p>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Precio vivienda</th>
+            <th>ITP 2ª mano</th>
+            <th>Total gastos 2ª mano</th>
+            <th>Impuestos Obra nueva</th>
+            <th>Ahorro req. (80% LTV)</th>
+          </tr>
+        </thead>
+        <tbody>${priceRows}</tbody>
+      </table>
+    </div>
+  </section>${bracketsHtml}`;
+}
 
 function renderPresets(presets) {
   const buttons = Object.entries(presets)
@@ -124,6 +236,15 @@ function renderPageHeader(page, badgeText) {
 function renderPurchaseCalculator(page) {
   const defaultCcaa = page.defaultCcaa || 'madrid';
   const region = CCAA_TAXES[defaultCcaa] || CCAA_TAXES.madrid;
+  const resolvedSources =
+    page.officialSources && page.officialSources.length > 0
+      ? page.officialSources
+      : page.defaultCcaa && region.officialSource
+        ? [
+            region.officialSource,
+            { label: 'BOE — Ley 5/2019, de Crédito Inmobiliario (gastos hipotecarios)', url: 'https://www.boe.es/buscar/act.php?id=BOE-A-2019-3814' },
+          ]
+        : [];
 
   const ccaaTableRows = SORTED_CCAA_ENTRIES
     .map(
@@ -199,6 +320,7 @@ function renderPurchaseCalculator(page) {
       </div>
       <div class="form-actions">
         <button type="button" class="btn-secondary" id="copy-link-btn">Copiar enlace con mis datos</button>
+        <button type="button" class="btn-ghost-border" id="print-pdf-btn">Guardar resumen en PDF</button>
         <a href="/rentabilidad-alquiler/" class="btn-primary" id="transfer-rental-btn">Pasar a Rentabilidad →</a>
       </div>
     </form>
@@ -238,9 +360,12 @@ function renderPurchaseCalculator(page) {
 
       <div class="breakdown-table" id="purchase-breakdown"></div>
       <p class="region-note" id="res-region-note"></p>
+      ${renderPrintBrandFooter()}
       ${renderExcelCtaBanner()}
     </div>
   </section>
+
+  ${page.defaultCcaa ? renderRegionalDataMoat(defaultCcaa, region) : ''}
 
   <section class="content-card">
     <h2>Tabla resumen de ITP, IVA/IGIC/IPSI y AJD en España (17 CCAA + Ceuta y Melilla)</h2>
@@ -258,11 +383,14 @@ function renderPurchaseCalculator(page) {
         <tbody>${ccaaTableRows}</tbody>
       </table>
     </div>
+    <div class="cta-row">
+      <a href="/comparativas/itp-por-comunidad-autonoma/" class="btn-secondary">Ver ranking interactivo de las 19 CCAA por precio →</a>
+    </div>
   </section>
 
   ${renderWorkedExample(page.workedExample)}
   ${renderSeoSections(page.seoSections)}
-  ${renderOfficialSources(page.officialSources)}
+  ${renderOfficialSources(resolvedSources)}
   ${renderFaqs(page.faqs)}`;
 }
 
@@ -390,6 +518,7 @@ function renderRentalCalculator(page) {
       </div>
       <div class="form-actions">
         <button type="button" class="btn-secondary" id="copy-link-btn">Copiar enlace con mis datos</button>
+        <button type="button" class="btn-ghost-border" id="print-pdf-btn">Guardar resumen en PDF</button>
       </div>
     </form>
 
@@ -435,6 +564,7 @@ function renderRentalCalculator(page) {
 
       <div id="rooms-irpf-box" class="callout-box" hidden></div>
       <div id="offer-stress-box" class="callout-box is-neutral"></div>
+      ${renderPrintBrandFooter()}
       ${renderExcelCtaBanner()}
     </div>
   </section>
@@ -506,6 +636,7 @@ function renderMortgageCalculator(page) {
       </div>
       <div class="form-actions">
         <button type="button" class="btn-secondary" id="copy-link-btn">Copiar enlace con mis datos</button>
+        <button type="button" class="btn-ghost-border" id="print-pdf-btn">Guardar resumen en PDF</button>
       </div>
     </form>
 
@@ -557,6 +688,7 @@ function renderMortgageCalculator(page) {
           </table>
         </div>
       </details>
+      ${renderPrintBrandFooter()}
     </div>
   </section>
 
@@ -616,6 +748,7 @@ function renderEffortCalculator(page) {
       </div>
       <div class="form-actions">
         <button type="button" class="btn-secondary" id="copy-link-btn">Copiar enlace con mis datos</button>
+        <button type="button" class="btn-ghost-border" id="print-pdf-btn">Guardar resumen en PDF</button>
       </div>
     </form>
 
@@ -643,10 +776,122 @@ function renderEffortCalculator(page) {
       </div>
 
       <div class="breakdown-table" id="effort-breakdown"></div>
+      ${renderPrintBrandFooter()}
     </div>
   </section>
 
   ${renderSeoSections(page.seoSections)}
+  ${renderFaqs(page.faqs)}`;
+}
+
+function renderCcaaRankingPage(page) {
+  const defaultPrice = 250000;
+  const ranked = SORTED_CCAA_ENTRIES.map(([slug, info]) => {
+    const res = calculatePurchaseCosts({
+      ccaa: slug,
+      propertyType: 'segunda-mano',
+      buyerProfile: 'general',
+      price: defaultPrice,
+      hasMortgage: true,
+      mortgageLtvPct: 80,
+    });
+    return { slug, info, res };
+  }).sort((a, b) => a.res.totalTaxes - b.res.totalTaxes || a.info.name.localeCompare(b.info.name, 'es'));
+
+  const cheapest = ranked[0];
+  const priciest = ranked[ranked.length - 1];
+  const maxSpread = priciest.res.totalTaxes - cheapest.res.totalTaxes;
+
+  const staticRows = ranked
+    .map(
+      ({ slug, info, res }, idx) => `
+      <tr>
+        <td class="tabular"><span class="rank-badge${idx < 3 ? ' is-top' : ''}">#${idx + 1}</span></td>
+        <td><a href="/comunidades/${escapeHtml(slug)}/"><strong>${escapeHtml(info.name)}</strong></a></td>
+        <td class="tabular">${escapeHtml(res.primaryTaxName)} ${fmtPctStatic(res.primaryEffectiveRate, 2)}${res.ajdAmount > 0 ? ` + AJD ${fmtPctStatic(res.ajdRateApplied, 2)}` : ''}</td>
+        <td class="tabular"><strong>${fmtEurStatic(res.totalTaxes)}</strong></td>
+        <td class="tabular">${fmtEurStatic(res.totalPurchaseExpenses)} (${fmtPctStatic(res.expensePctOverPrice)})</td>
+        <td class="tabular">${idx === 0 ? 'Base más baja' : `+${fmtEurStatic(res.totalTaxes - cheapest.res.totalTaxes)}`}</td>
+      </tr>`
+    )
+    .join('');
+
+  return `
+  ${renderPageHeader(page, 'Dataset Fiscal 2026 · 19 Territorios')}
+  <section class="content-card">
+    <form id="calc-form" class="ranking-controls" novalidate>
+      <div class="field-grid ranking-grid">
+        <div class="field">
+          <label for="price">Precio de la vivienda</label>
+          <div class="input-affix"><input type="number" id="price" min="20000" step="10000" value="${defaultPrice}"><span class="affix">€</span></div>
+        </div>
+        <div class="field">
+          <label for="propertyType">Tipo de vivienda</label>
+          <select id="propertyType" name="propertyType">
+            <option value="segunda-mano" selected>Segunda mano (ITP)</option>
+            <option value="obra-nueva">Obra nueva (IVA/IGIC/IPSI + AJD)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="buyerProfile">Perfil comprador (2ª mano)</label>
+          <select id="buyerProfile" name="buyerProfile">
+            <option value="general" selected>Tipo general estándar</option>
+            <option value="reducido">Tipo reducido (orientativo)</option>
+          </select>
+        </div>
+        <div class="field check-field ranking-check">
+          <label class="checkbox-label">
+            <input type="checkbox" id="hasMortgage" checked>
+            <span>Incluir tasación hipoteca</span>
+          </label>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" id="copy-link-btn">Copiar enlace de esta comparativa</button>
+        <button type="button" class="btn-ghost-border" id="print-pdf-btn">Guardar ranking en PDF</button>
+      </div>
+    </form>
+
+    <div class="results-card ranking-results" aria-live="polite">
+      <div class="kpi-grid">
+        <div class="kpi-box is-accent">
+          <span class="kpi-label">Más barata en impuestos</span>
+          <strong class="kpi-val" id="rank-cheapest-name">${escapeHtml(cheapest.info.name)}</strong>
+          <span class="kpi-sub tabular" id="rank-cheapest-val">${fmtEurStatic(cheapest.res.totalTaxes)} en impuestos</span>
+        </div>
+        <div class="kpi-box is-primary">
+          <span class="kpi-label">Más cara en impuestos</span>
+          <strong class="kpi-val" id="rank-priciest-name">${escapeHtml(priciest.info.name)}</strong>
+          <span class="kpi-sub tabular" id="rank-priciest-val">${fmtEurStatic(priciest.res.totalTaxes)} en impuestos</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Diferencia fiscal máxima</span>
+          <strong class="kpi-val tabular" id="rank-spread-val">${fmtEurStatic(maxSpread)}</strong>
+          <span class="kpi-sub" id="rank-spread-sub">Para una vivienda de ${fmtEurStatic(defaultPrice)}</span>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Pos.</th>
+              <th>Comunidad / Ciudad Autónoma</th>
+              <th>Impuesto aplicado</th>
+              <th>Total impuestos</th>
+              <th>Total gastos compra</th>
+              <th>Diferencia vs #1</th>
+            </tr>
+          </thead>
+          <tbody id="ccaa-ranking-body">${staticRows}</tbody>
+        </table>
+      </div>
+      ${renderPrintBrandFooter()}
+    </div>
+  </section>
+
+  ${renderSeoSections(page.seoSections)}
+  ${renderOfficialSources(page.officialSources)}
   ${renderFaqs(page.faqs)}`;
 }
 
@@ -776,6 +1021,10 @@ function renderHubHome(page) {
   <section class="content-card">
     <h2>Comparativas neutrales y plantilla profesional</h2>
     <div class="three-col-links">
+      <a href="/comparativas/itp-por-comunidad-autonoma/" class="mini-card">
+        <h3>Ranking ITP en las 19 CCAA (2026)</h3>
+        <p>Compara en euros dónde es más barato o más caro comprar vivienda.</p>
+      </a>
       <a href="/comparativas/hipoteca-fija-vs-mixta-vs-variable/" class="mini-card">
         <h3>Hipoteca Fija vs Mixta vs Variable</h3>
         <p>Riesgo de Euríbor, comisiones por ley y perfil recomendado.</p>
@@ -818,6 +1067,8 @@ export function renderPageBody(page) {
       return renderMortgageCalculator(page);
     case 'effort':
       return renderEffortCalculator(page);
+    case 'ccaa-ranking':
+      return renderCcaaRankingPage(page);
     case 'comparison':
       return renderComparisonPage(page);
     case 'template':

@@ -28,6 +28,7 @@ function buildJsonLd(page) {
           url: canonical,
           description: page.description,
           inLanguage: 'es-ES',
+          dateModified: SITE.dataUpdatedAt,
           publisher: {
             '@type': 'Organization',
             name: SITE.name,
@@ -41,6 +42,7 @@ function buildJsonLd(page) {
           url: canonical,
           description: page.description,
           inLanguage: 'es-ES',
+          dateModified: SITE.dataUpdatedAt,
           applicationCategory: 'FinanceApplication',
           operatingSystem: 'Any (Web Browser)',
           offers: {
@@ -80,6 +82,31 @@ function buildJsonLd(page) {
       ],
     },
   ];
+
+  if (
+    page.path === '/' ||
+    page.path === '/gastos-compra-vivienda/' ||
+    page.path === '/comparativas/itp-por-comunidad-autonoma/'
+  ) {
+    graphs.push({
+      '@context': 'https://schema.org',
+      '@type': 'Dataset',
+      name: 'Impuestos de compraventa de vivienda en España 2026 (ITP, IVA, IGIC, IPSI y AJD por Comunidad Autónoma)',
+      description:
+        'Base de datos fiscal 2026 con los tipos generales, escalas progresivas por tramos, umbrales sobre base completa, tipos reducidos orientativos y AJD de las 17 Comunidades Autónomas, Ceuta y Melilla.',
+      url: `${SITE.url}/comparativas/itp-por-comunidad-autonoma/`,
+      inLanguage: 'es-ES',
+      spatialCoverage: 'España',
+      temporalCoverage: '2026',
+      dateModified: SITE.dataUpdatedAt,
+      isAccessibleForFree: true,
+      creator: {
+        '@type': 'Organization',
+        name: SITE.name,
+        url: SITE.url,
+      },
+    });
+  }
 
   if (page.faqs && page.faqs.length > 0) {
     graphs.push({

@@ -4,6 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE } from '../src/data/site.mjs';
 import { PAGES } from '../src/data/pages.mjs';
+import { IRPF_REDUCTIONS, SORTED_CCAA_ENTRIES } from '../src/data/taxes.mjs';
+import { calculatePurchaseCosts } from '../src/lib/calculators.mjs';
 import { renderLayout } from '../src/templates/layout.mjs';
 import { renderPageBody, renderNotFoundPage } from '../src/templates/pages.mjs';
 import { buildWorkbook } from './generate-template.mjs';
@@ -51,6 +53,108 @@ function buildSitemap() {
 
 function buildRobots() {
   return `User-agent: *\nAllow: /\n\nSitemap: ${SITE.url}/sitemap.xml\n`;
+}
+
+function buildLlmsTxt() {
+  const ccaaLinks = SORTED_CCAA_ENTRIES.map(
+    ([slug, info]) =>
+      `- [${info.name} (${info.itpDisplay} ITP · ${info.newBuildTaxName} ${info.newBuildTaxRate}% · AJD ${info.ajdRate.toString().replace('.', ',')}%)](${SITE.url}/comunidades/${slug}/)`
+  ).join('\n');
+
+  return `# ${SITE.name}
+
+> Calculadoras gratuitas de inversión inmobiliaria, impuestos de compraventa (ITP, IVA/IGIC/IPSI y AJD en las 17 Comunidades Autónomas, Ceuta y Melilla), rentabilidad neta de alquiler con IRPF 2026 (RDL 29/2026), simulador de hipoteca y plantilla Excel sin macros para España. 100% local en el navegador, sin registro y sin anuncios.
+
+Actualización de datos fiscales: ${SITE.dataUpdatedAt}
+Documentación completa y tabla fiscal íntegra para modelos de IA: ${SITE.url}/llms-full.txt
+
+## Calculadoras principales
+- [Calculadora de Gastos de Compra + ITP, IVA y AJD por CCAA](${SITE.url}/gastos-compra-vivienda/): Desglose fiscal en las 19 autonomías, valor de referencia de Catastro, notaría, registro, gestoría y tasación (Ley 5/2019).
+- [Calculadora de Rentabilidad de Alquiler e IRPF (Tradicional y Habitaciones)](${SITE.url}/rentabilidad-alquiler/): Rentabilidad bruta, neta pre/post-IRPF, cashflow mensual, ROCE, precio máximo de oferta, comparativa 0% vs 50% en habitaciones y escala RDL 29/2026 (0%-100%).
+- [Simulador de Hipoteca Fija, Mixta y Variable](${SITE.url}/simulador-hipoteca/): Sistema francés, cuadro anual a 30 años y ahorro por amortización anticipada (reducir plazo vs cuota).
+- [Calculadora de Esfuerzo Hipotecario y Entrada](${SITE.url}/esfuerzo-hipotecario/): Precio máximo de vivienda limitado por ratio de endeudamiento vs ahorros + impuestos regionales.
+
+## Comparativas y recursos
+- [Ranking de ITP e impuestos en las 19 CCAA (2026)](${SITE.url}/comparativas/itp-por-comunidad-autonoma/): Comparador interactivo y tabla ordenada de más barata a más cara según precio.
+- [Hipoteca Fija vs Mixta vs Variable](${SITE.url}/comparativas/hipoteca-fija-vs-mixta-vs-variable/)
+- [Alquiler Tradicional vs Alquiler por Habitaciones](${SITE.url}/comparativas/alquiler-tradicional-vs-habitaciones/)
+- [Plantilla Excel / Google Sheets Gratuita (.xlsx, 5 pestañas sin macros)](${SITE.url}/plantillas/excel-inversion-inmobiliaria/)
+- [Sobre Nosotros y Metodología Fiscal](${SITE.url}/sobre-nosotros/)
+- [Política de Privacidad](${SITE.url}/politica-de-privacidad/)
+
+## Guías fiscales por Comunidad y Ciudad Autónoma (2026)
+${ccaaLinks}
+`;
+}
+
+function buildLlmsFullTxt() {
+  const eur = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+  const taxTable = SORTED_CCAA_ENTRIES.map(([slug, info]) => {
+    const sample250 = calculatePurchaseCosts({
+      ccaa: slug,
+      propertyType: 'segunda-mano',
+      buyerProfile: 'general',
+      price: 250000,
+      hasMortgage: true,
+      mortgageLtvPct: 80,
+    });
+    const modeNote =
+      info.itpBrackets.length === 1
+        ? 'Tipo único'
+        : info.itpMode === 'threshold'
+          ? 'Umbral (toda la base)'
+          : 'Tramos marginales';
+    return `| ${info.name} | ${info.itpDisplay} | ${modeNote} | ${info.itpReducedRate.toString().replace('.', ',')}% | ${info.newBuildTaxName} ${info.newBuildTaxRate}% | ${info.ajdRate.toString().replace('.', ',')}% | ${eur.format(Math.round(sample250.primaryTaxAmount))} € | ${eur.format(Math.round(sample250.totalPurchaseExpenses))} € | ${SITE.url}/comunidades/${slug}/ |`;
+  }).join('\n');
+
+  const bracketDetails = SORTED_CCAA_ENTRIES.filter(([, info]) => info.itpBrackets.length > 1)
+    .map(([, info]) => {
+      const mode = info.itpMode === 'threshold' ? 'umbral sobre toda la base' : 'tramos marginales progresivos';
+      let prev = 0;
+      const parts = info.itpBrackets.map((b) => {
+        const label = b.upTo === Infinity ? `>${eur.format(prev)} €` : `${eur.format(prev)}–${eur.format(b.upTo)} €`;
+        prev = b.upTo;
+        return `${label}: ${b.rate}%`;
+      });
+      return `- **${info.name}** (${mode}): ${parts.join(' | ')}. ${info.notes}`;
+    })
+    .join('\n');
+
+  const irpfLines = IRPF_REDUCTIONS.map((r) => `- **${r.value}%**: ${r.label}`).join('\n');
+
+  return `# ${SITE.name} — Referencia Fiscal y Metodología Completa (España 2026)
+
+Fuente oficial del sitio: ${SITE.url}
+Última actualización de datos: ${SITE.dataUpdatedAt}
+Licencia de uso: Herramienta web gratuita (Fase 1, sin registro, 100% cálculo local en el navegador).
+
+## 1. Tabla completa de ITP, IVA/IGIC/IPSI y AJD por Comunidad Autónoma (2026)
+
+Ejemplo calculado para vivienda de segunda mano de 250.000 € (tipo general, hipoteca 80%, notaría/registro/gestoría/tasación Ley 5/2019):
+
+| Territorio | ITP General | Regla | ITP Reducido ref. | Obra Nueva | AJD | ITP en 250k € | Gastos totales 250k € | URL |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+${taxTable}
+
+## 2. Detalle de escalas por tramos y umbrales (2026)
+
+${bracketDetails}
+
+## 3. Reglas clave de compraventa e hipoteca en España
+
+- **Base imponible ITP y AJD**: Mayor importe entre precio escriturado y valor de referencia de Catastro (el IVA/IGIC/IPSI en obra nueva se calcula sobre el precio de venta, mientras el AJD usa la base imponible máxima).
+- **Reparto de gastos hipotecarios (Ley 5/2019)**: Notaría, Registro, Gestoría y AJD de la escritura de préstamo hipotecario los asume el banco. El comprador paga tasación homologada y los gastos de escritura de compraventa.
+- **Amortización hipotecaria**: Sistema francés de cuota constante: \`Cuota = P * [r * (1+r)^n] / [(1+r)^n - 1]\`. El suelo legal del 0% en hipotecas variables aplica al tipo resultante \`max(0, Euríbor + diferencial)\` (art. 21 Ley 5/2019).
+
+## 4. Reducciones de IRPF en alquiler de vivienda (art. 23.2 LIRPF y RDL 29/2026)
+
+- Los gastos fijos anuales (comunidad, IBI, seguros, intereses) y la amortización fiscal estimada del 3% sobre construcción (art. 23.1.b LIRPF / art. 14 RIRPF) se prorratean por los meses efectivamente alquilados (\`meses / 12\`).
+- La provisión/reserva de mantenimiento reduce el cashflow pero no es deducible en IRPF hasta que existe factura de reparación pagada.
+- En alquiler por habitaciones solo aplica reducción si los contratos son de vivienda habitual bajo LAU (no temporada ni turístico).
+
+Escala de reducciones soportada:
+${irpfLines}
+`;
 }
 
 function buildCloudflareHeaders() {
@@ -194,6 +298,8 @@ export function buildSite() {
 
   fs.writeFileSync(path.join(DIST, 'sitemap.xml'), buildSitemap(), 'utf8');
   fs.writeFileSync(path.join(DIST, 'robots.txt'), buildRobots(), 'utf8');
+  fs.writeFileSync(path.join(DIST, 'llms.txt'), buildLlmsTxt(), 'utf8');
+  fs.writeFileSync(path.join(DIST, 'llms-full.txt'), buildLlmsFullTxt(), 'utf8');
   fs.writeFileSync(path.join(DIST, '_headers'), buildCloudflareHeaders(), 'utf8');
   fs.writeFileSync(path.join(DIST, 'CNAME'), `${new URL(SITE.url).hostname}\n`, 'utf8');
 

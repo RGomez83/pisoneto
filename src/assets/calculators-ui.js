@@ -1,4 +1,4 @@
-import { MORTGAGE_PRESETS, PURCHASE_PRESETS, RENTAL_PRESETS } from '../data/taxes.mjs';
+import { MORTGAGE_PRESETS, PURCHASE_PRESETS, RENTAL_PRESETS, SORTED_CCAA_ENTRIES } from '../data/taxes.mjs';
 import { calculateMortgage, calculateMortgageEffort, calculatePurchaseCosts, calculateRentalYield } from '../lib/calculators.mjs';
 import { applyFormValues, buildShareUrl, formatEur, formatPctEs, initThemeAndNav, readFormValues, readHashParams, readQueryParams, renderBreakdownRows, setBarSegments, showToast } from './app.js';
 
@@ -280,6 +280,59 @@ function syncEffortView() {
   ]);
 }
 
+function syncCcaaRankingView() {
+  const form = document.getElementById('calc-form');
+  const tbody = document.getElementById('ccaa-ranking-body');
+  if (!form || !tbody) return;
+  const values = readFormValues(form);
+  const price = Math.max(0, Number(values.price) || 0);
+  const propertyType = values.propertyType === 'obra-nueva' ? 'obra-nueva' : 'segunda-mano';
+  const buyerProfile = values.buyerProfile === 'reducido' ? 'reducido' : 'general';
+  const hasMortgage = Boolean(values.hasMortgage);
+
+  const profileField = document.getElementById('buyerProfile')?.closest('.field');
+  if (profileField) profileField.hidden = propertyType === 'obra-nueva';
+
+  const ranked = SORTED_CCAA_ENTRIES.map(([slug, info]) => {
+    const res = calculatePurchaseCosts({
+      ccaa: slug,
+      propertyType,
+      buyerProfile,
+      price,
+      hasMortgage,
+      mortgageLtvPct: 80,
+    });
+    return { slug, info, res };
+  }).sort((a, b) => a.res.totalTaxes - b.res.totalTaxes || a.info.name.localeCompare(b.info.name, 'es'));
+
+  const cheapest = ranked[0];
+  const priciest = ranked[ranked.length - 1];
+  const spread = priciest.res.totalTaxes - cheapest.res.totalTaxes;
+
+  document.getElementById('rank-cheapest-name').textContent = cheapest.info.name;
+  document.getElementById('rank-cheapest-val').textContent = `${formatEur(cheapest.res.totalTaxes)} en impuestos`;
+  document.getElementById('rank-priciest-name').textContent = priciest.info.name;
+  document.getElementById('rank-priciest-val').textContent = `${formatEur(priciest.res.totalTaxes)} en impuestos`;
+  document.getElementById('rank-spread-val').textContent = formatEur(spread);
+  document.getElementById('rank-spread-sub').textContent = `Para una vivienda de ${formatEur(price)}`;
+
+  tbody.innerHTML = ranked
+    .map(({ slug, info, res }, idx) => {
+      const taxDesc = `${res.primaryTaxName} ${formatPctEs(res.primaryEffectiveRate, 2)}${res.ajdAmount > 0 ? ` + AJD ${formatPctEs(res.ajdRateApplied, 2)}` : ''}`;
+      const diff = idx === 0 ? 'Base más baja' : `+${formatEur(res.totalTaxes - cheapest.res.totalTaxes)}`;
+      return `
+        <tr>
+          <td class="tabular"><span class="rank-badge${idx < 3 ? ' is-top' : ''}">#${idx + 1}</span></td>
+          <td><a href="/comunidades/${slug}/"><strong>${info.name}</strong></a></td>
+          <td class="tabular">${taxDesc}</td>
+          <td class="tabular"><strong>${formatEur(res.totalTaxes)}</strong></td>
+          <td class="tabular">${formatEur(res.totalPurchaseExpenses)} (${formatPctEs(res.expensePctOverPrice)})</td>
+          <td class="tabular">${diff}</td>
+        </tr>`;
+    })
+    .join('');
+}
+
 function bindCalculator(calcType) {
   const form = document.getElementById('calc-form');
   if (!form) return;
@@ -294,7 +347,9 @@ function bindCalculator(calcType) {
         ? syncRentalView
         : calcType === 'mortgage'
           ? syncMortgageView
-          : syncEffortView;
+          : calcType === 'ccaa-ranking'
+            ? syncCcaaRankingView
+            : syncEffortView;
 
   const defaultValues = readFormValues(form);
   const hashValues = readHashParams();
@@ -375,13 +430,20 @@ function bindCalculator(calcType) {
     });
   }
 
+  const printBtn = document.getElementById('print-pdf-btn');
+  if (printBtn) {
+    printBtn.addEventListener('click', () => {
+      window.print();
+    });
+  }
+
   syncFn();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   initThemeAndNav();
   const calcType = document.body.getAttribute('data-calculator');
-  if (['purchase', 'rental', 'mortgage', 'effort'].includes(calcType)) {
+  if (['purchase', 'rental', 'mortgage', 'effort', 'ccaa-ranking'].includes(calcType)) {
     bindCalculator(calcType);
   }
 });

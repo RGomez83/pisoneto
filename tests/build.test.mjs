@@ -121,3 +121,54 @@ test('Sitemap, robots.txt, _headers, 404.html, and downloadable XLSX exist in di
   const notFoundHtml = fs.readFileSync(notFoundPath, 'utf8');
   assert.ok(notFoundHtml.includes('noindex'), '404.html must include noindex robots meta');
 });
+
+test('GEO artifacts (llms.txt, llms-full.txt, Dataset JSON-LD), 19 CCAA data tables, ranking comparator, and Print/PDF exist', () => {
+  const llmsPath = path.join(DIST, 'llms.txt');
+  const llmsFullPath = path.join(DIST, 'llms-full.txt');
+  assert.ok(fs.existsSync(llmsPath), 'Missing dist/llms.txt');
+  assert.ok(fs.existsSync(llmsFullPath), 'Missing dist/llms-full.txt');
+
+  const llms = fs.readFileSync(llmsPath, 'utf8');
+  const llmsFull = fs.readFileSync(llmsFullPath, 'utf8');
+  assert.match(llms, /# PisoNeto/);
+  assert.match(llms, /llms-full\.txt/);
+  assert.match(llmsFull, /RDL 29\/2026/);
+  assert.match(llmsFull, /100%/);
+  assert.match(llmsFull, /80%/);
+  assert.match(llmsFull, /30%/);
+  assert.match(llmsFull, /Tramos marginales/);
+
+  for (const [slug, info] of SORTED_CCAA_ENTRIES) {
+    assert.ok(llms.includes(info.name), `llms.txt missing ${info.name}`);
+    assert.ok(llmsFull.includes(info.name), `llms-full.txt missing ${info.name}`);
+
+    const regionHtml = fs.readFileSync(path.join(DIST, 'comunidades', slug, 'index.html'), 'utf8');
+    assert.ok(regionHtml.includes('Tabla de gastos reales de compra en'), `Missing Data Moat price table in ${slug}`);
+    assert.ok(regionHtml.includes('Fuentes normativas oficiales'), `Missing official sources in ${slug}`);
+  }
+
+  const rankingHtml = fs.readFileSync(
+    path.join(DIST, 'comparativas', 'itp-por-comunidad-autonoma', 'index.html'),
+    'utf8'
+  );
+  assert.ok(rankingHtml.includes('"@type":"Dataset"'), 'Ranking page must emit Dataset JSON-LD');
+  assert.ok(rankingHtml.includes(`"dateModified":"${SITE.dataUpdatedAt}"`), 'Missing dateModified in JSON-LD');
+  assert.ok(rankingHtml.includes('id="ccaa-ranking-body"'));
+  assert.ok(rankingHtml.includes('id="print-pdf-btn"'));
+
+  for (const calcPath of [
+    ['gastos-compra-vivienda', 'index.html'],
+    ['rentabilidad-alquiler', 'index.html'],
+    ['simulador-hipoteca', 'index.html'],
+    ['esfuerzo-hipotecario', 'index.html'],
+  ]) {
+    const html = fs.readFileSync(path.join(DIST, ...calcPath), 'utf8');
+    assert.ok(html.includes('id="print-pdf-btn"'), `Missing Print/PDF button in ${calcPath.join('/')}`);
+    assert.ok(html.includes('print-brand-footer'), `Missing print brand footer in ${calcPath.join('/')}`);
+  }
+
+  const assetsDir = path.join(DIST, 'assets');
+  const cssFile = fs.readdirSync(assetsDir).find((f) => /^styles\.[a-f0-9]{8}\.css$/.test(f));
+  const css = fs.readFileSync(path.join(assetsDir, cssFile), 'utf8');
+  assert.match(css, /@media print/);
+});

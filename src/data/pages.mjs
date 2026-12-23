@@ -378,6 +378,45 @@ const BASE_PAGES = [
     ],
   },
   {
+    id: 'comp-ccaa-itp',
+    path: '/comparativas/itp-por-comunidad-autonoma/',
+    calculator: 'ccaa-ranking',
+    title: 'Comparativa de ITP, IVA y AJD por Comunidad Autónoma en España (2026) | PisoNeto',
+    description:
+      'Ranking interactivo y tabla oficial 2026 de dónde es más barato y más caro comprar vivienda en las 17 Comunidades Autónomas, Ceuta y Melilla según precio, segunda mano u obra nueva.',
+    h1: 'Comparativa de ITP e impuestos de compra por Comunidad Autónoma (2026)',
+    lead:
+      'Introduce el precio de una vivienda y ordena al instante las 17 Comunidades Autónomas, Ceuta y Melilla de más barata a más cara en impuestos y gastos reales de compraventa.',
+    officialSources: [
+      { label: 'Ministerio de Hacienda — Tributación Autonómica 2026 (ITP y AJD)', url: 'https://www.hacienda.gob.es/SGFAL/FinanciacionTerritorial/Autonomica/Capitulo-I-Tributacion-Autonomica-2026.pdf' },
+      { label: 'BOE — Ley 5/2019 de Crédito Inmobiliario (gastos asumidos por el banco)', url: 'https://www.boe.es/buscar/act.php?id=BOE-A-2019-3814' },
+    ],
+    seoSections: [
+      {
+        heading: '¿Dónde es más barato y más caro comprar piso de segunda mano en España en 2026?',
+        body: 'En vivienda de segunda mano a tipo general, las autonomías con menor carga fiscal son Ceuta y Melilla (3% efectivo con la bonificación del 50% del art. 57 bis), País Vasco (4% referencia foral Bizkaia), Madrid y Navarra (6%) y Canarias (6,5%). En el extremo opuesto se sitúan Cataluña (10% hasta 600.000 € y hasta el 13% progresivo), Cantabria, Castilla-La Mancha y Comunidad Valenciana (9% general, con salto al 11% sobre toda la base si supera 1 M€ en Valencia) e Islas Baleares (8% a 13% por tramos).',
+      },
+      {
+        heading: 'Diferencias clave en obra nueva: IVA 10%, IGIC 7%, IPSI 4% y AJD',
+        body: 'Al comprar obra nueva, el impuesto principal es el IVA estatal del 10% en península y Baleares, frente al IGIC del 7% en Canarias o el IPSI (ref. 4%) en Ceuta y Melilla. A esto se suma el AJD autonómico, que va desde el 0% exento en País Vasco, 0,25% efectivo en Ceuta/Melilla, 0,5% en Navarra y 0,75% en Madrid/Canarias hasta el 1,5% general en la mayoría de regiones (2% en Baleares desde 1 M€).',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿Cuánto se ahorra en impuestos comprando un piso de 250.000 € en Madrid frente a Cataluña?',
+        a: 'En segunda mano a tipo general, un piso de 250.000 € paga 15.000 € de ITP en Madrid (6%) frente a 25.000 € en Cataluña (10%), una diferencia directa de 10.000 € en impuestos antes de notaría y registro.',
+      },
+      {
+        q: '¿Qué comunidades tienen escala progresiva por tramos y cuáles aplican umbral sobre toda la base?',
+        a: 'Cataluña, Islas Baleares, Aragón, Castilla y León y Extremadura aplican escalas progresivas por tramos marginales. En cambio, Asturias y Comunidad Valenciana (desde el 1 de junio de 2026 para bases superiores a 1.000.000 €) aplican el tipo superior sobre toda la base imponible.',
+      },
+      {
+        q: '¿Incluye esta tabla los gastos de notaría, registro y tasación?',
+        a: 'Sí. El ranking muestra por separado los impuestos autonómicos exactos y los gastos totales estimados (sumando notaría, registro, gestoría y tasación con hipoteca), para que veas el desembolso real completo.',
+      },
+    ],
+  },
+  {
     id: 'comp-mortgages',
     path: '/comparativas/hipoteca-fija-vs-mixta-vs-variable/',
     calculator: 'comparison',
@@ -575,6 +614,10 @@ const GENERATED_CCAA_PAGES = SORTED_CCAA_ENTRIES.filter(([slug]) => !EXISTING_CC
       description: `Calcula el ITP (${info.itpDisplay}), tipo reducido (${redStr}%), ${info.newBuildTaxName} (${info.newBuildTaxRate}%) + AJD (${ajdStr}%) y gastos de notaría y registro en ${info.name}.`,
       h1: `Gastos de compra e ITP en ${info.name}`,
       lead: `Simula al instante los impuestos de compraventa de vivienda en ${info.name}: ITP ${info.itpDisplay} en segunda mano, ${info.newBuildTaxName} ${info.newBuildTaxRate}% + AJD ${ajdStr}% en obra nueva, notaría, registro y tasación.`,
+      officialSources: [
+        ...(info.officialSource ? [info.officialSource] : []),
+        { label: 'BOE — Ley 5/2019, de Crédito Inmobiliario (gastos hipotecarios)', url: 'https://www.boe.es/buscar/act.php?id=BOE-A-2019-3814' },
+      ],
       seoSections: [
         {
           heading: `Fiscalidad de compraventa en ${info.name} (ITP, ${info.newBuildTaxName} y AJD)`,

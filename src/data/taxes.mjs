@@ -9,6 +9,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 10.0,
     ajdRate: 1.2,
     notes: 'Tipo general único del 7% en ITP tras la rebaja fiscal andaluza; AJD general del 1,2% en obra nueva.',
+    officialSource: { label: 'Agencia Tributaria de Andalucía — Tributos cedidos (ITP y AJD)', url: 'https://www.juntadeandalucia.es/agenciatributariadeandalucia/' },
   },
   aragon: {
     name: 'Aragón',
@@ -26,6 +27,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 10.0,
     ajdRate: 1.5,
     notes: 'Escala progresiva por tramos (art. 121-1): 8% hasta 400k €, 8,5% hasta 450k €, 9% hasta 500k €, 9,5% hasta 750k € y 10% exceso; AJD general del 1,5%.',
+    officialSource: { label: 'BOE — Texto Refundido tributos cedidos de Aragón (art. 121-1)', url: 'https://www.boe.es/buscar/act.php?id=BOA-d-2005-90006#a121-1' },
   },
   asturias: {
     name: 'Asturias',
@@ -42,6 +44,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 10.0,
     ajdRate: 1.2,
     notes: 'Tarifa por umbral sobre toda la base (art. 26): 8% hasta 300.000 €, 9% hasta 500.000 € y 10% si supera 500.000 €; AJD general del 1,2%.',
+    officialSource: { label: 'BOE — Texto Refundido tributos cedidos de Asturias (art. 26)', url: 'https://www.boe.es/buscar/act.php?id=BOE-A-2015-945#a26' },
   },
   canarias: {
     name: 'Canarias',
@@ -53,6 +56,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 7.0,
     ajdRate: 0.75,
     notes: 'Régimen fiscal específico: la obra nueva tributa por IGIC (7% general) en lugar de IVA. ITP general del 6,5% y AJD del 0,75%.',
+    officialSource: { label: 'Agencia Tributaria Canaria — Portal de tributos (ITP, IGIC y AJD)', url: 'https://www.gobiernodecanarias.org/tributos/' },
   },
   cantabria: {
     name: 'Cantabria',
@@ -68,6 +72,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 10.0,
     ajdRate: 1.5,
     notes: 'Tipo general del 9% en ITP (en vivienda habitual elegible, 7% hasta 300.000 € y 9% exceso) y AJD del 1,5%.',
+    officialSource: { label: 'BOE — Normativa tributaria de Cantabria (art. 9.2 ITP)', url: 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-10431' },
   },
   'castilla-y-leon': {
     name: 'Castilla y León',
@@ -82,6 +87,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 10.0,
     ajdRate: 1.5,
     notes: 'ITP del 8% hasta 250.000 € y 10% sobre el exceso; AJD general del 1,5%.',
+    officialSource: { label: 'Junta de Castilla y León — Portal Tributario (ITP y AJD)', url: 'https://tributos.jcyl.es/' },
   },
   'castilla-la-mancha': {
     name: 'Castilla-La Mancha',
@@ -93,6 +99,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 10.0,
     ajdRate: 1.5,
     notes: 'ITP general del 9% y AJD general del 1,5%.',
+    officialSource: { label: 'BOE — Medidas tributarias de Castilla-La Mancha (ITP y AJD)', url: 'https://www.boe.es/buscar/doc.php?id=BOE-A-2026-23387' },
   },
   cataluna: {
     name: 'Cataluña',
@@ -109,6 +116,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 10.0,
     ajdRate: 1.5,
     notes: 'ITP progresivo del 10% hasta 600.000 € (11%-13% en tramos superiores; 20% aplicable a grandes tenedores en ciertos supuestos). AJD del 1,5%.',
+    officialSource: { label: 'Agència Tributària de Catalunya — Tarifes i tipus ITP-AJD', url: 'https://atc.gencat.cat/es/tributs/itpajd/tpo/tarifes-tipus/' },
   },
   ceuta: {
     name: 'Ceuta',
@@ -120,6 +128,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 4.0,
     ajdRate: 0.25,
     notes: 'Régimen especial (art. 57 bis): bonificación del 50% por ubicación del inmueble/registro (ITP efectivo 3%; AJD efectivo 0,25%) y obra nueva sujeta a IPSI (ref. 4%).',
+    officialSource: { label: 'BOE — TRLITPAJD art. 57 bis (Bonificación Ceuta y Melilla)', url: 'https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359#a57bis' },
   },
   'comunidad-valenciana': {
     name: 'Comunidad Valenciana',
@@ -135,6 +144,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 10.0,
     ajdRate: 1.4,
     notes: 'Desde el 1 de junio de 2026 (Ley 5/2025): ITP general del 9% hasta 1.000.000 €; si supera 1.000.000 €, el 11% se aplica sobre toda la base imponible (efecto salto). AJD general del 1,4%.',
+    officialSource: { label: 'BOE — Ley 13/1997 Comunidad Valenciana, art. 13 (ITP 9%-11% y AJD 1,4%)', url: 'https://www.boe.es/buscar/act.php?id=BOE-A-1998-8202#a13' },
   },
   extremadura: {
     name: 'Extremadura',
@@ -150,6 +160,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 10.0,
     ajdRate: 1.5,
     notes: 'Escala progresiva por tramos (D.L. 1/2018, art. 36): 8% hasta 360.000 €, 10% entre 360.000 € y 600.000 €, y 11% sobre el exceso; AJD general del 1,5%.',
+    officialSource: { label: 'BOE — Decreto Legislativo 1/2018 de Extremadura (art. 36 ITP)', url: 'https://www.boe.es/buscar/act.php?id=BOE-A-2018-8159#a36' },
   },
   galicia: {
     name: 'Galicia',
@@ -161,6 +172,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 10.0,
     ajdRate: 1.5,
     notes: 'Tipo general del 8% en ITP en Galicia tras la reducción desde el 9%-10%; AJD general del 1,5%.',
+    officialSource: { label: 'Axencia Tributaria de Galicia (ATRIGA) — ITP e AJD', url: 'https://www.atriga.gal/' },
   },
   baleares: {
     name: 'Islas Baleares',
@@ -179,6 +191,7 @@ export const CCAA_TAXES = {
     ajdRate: 1.5,
     ajdThreshold: { fromInclusive: 1000000, rate: 2.0 },
     notes: 'ITP progresivo por tramos del 8% al 13%; AJD general del 1,5% y del 2,0% si el valor es igual o superior a 1.000.000 € (ATIB art. 17 bis; revisar ajuste art. 56.3 LGT cerca del umbral).',
+    officialSource: { label: 'ATIB — Agència Tributària de les Illes Balears (ITP y AJD)', url: 'https://www.atib.es/TA/contenido.aspx?Id=15907&lang=es' },
   },
   'la-rioja': {
     name: 'La Rioja',
@@ -190,6 +203,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 10.0,
     ajdRate: 1.0,
     notes: 'ITP general del 7% y AJD general del 1,0%.',
+    officialSource: { label: 'Gobierno de La Rioja — Tributos (ITP y AJD)', url: 'https://www.larioja.org/tributos/es' },
   },
   madrid: {
     name: 'Madrid',
@@ -201,6 +215,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 10.0,
     ajdRate: 0.75,
     notes: 'Uno de los ITP generales más bajos de España (6%) y AJD general del 0,75% en obra nueva.',
+    officialSource: { label: 'Comunidad de Madrid — Portal del Contribuyente (ITP y AJD)', url: 'https://www.comunidad.madrid/servicios/atencion-contribuyente/transmisiones-patrimoniales-actos-juridicos-documentados' },
   },
   melilla: {
     name: 'Melilla',
@@ -212,6 +227,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 4.0,
     ajdRate: 0.25,
     notes: 'Régimen especial (art. 57 bis): bonificación del 50% por ubicación del inmueble/registro (ITP efectivo 3%; AJD efectivo 0,25%) y obra nueva sujeta a IPSI (ref. 4%).',
+    officialSource: { label: 'BOE — TRLITPAJD art. 57 bis (Bonificación Ceuta y Melilla)', url: 'https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359#a57bis' },
   },
   murcia: {
     name: 'Murcia',
@@ -223,6 +239,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 10.0,
     ajdRate: 1.5,
     notes: 'ITP general del 7,75% y AJD general del 1,5% en escrituras de obra nueva (art. 7).',
+    officialSource: { label: 'BOE — Texto Refundido tributos Región de Murcia (art. 7)', url: 'https://www.boe.es/buscar/act.php?id=BOE-A-2011-10542#a7' },
   },
   navarra: {
     name: 'Navarra',
@@ -234,6 +251,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 10.0,
     ajdRate: 0.5,
     notes: 'Régimen foral propio con ITP general del 6% y AJD del 0,5%.',
+    officialSource: { label: 'Hacienda Foral de Navarra — Texto Refundido ITP y AJD', url: 'https://www.boe.es/buscar/act.php?id=BON-n-1999-90001' },
   },
   'pais-vasco': {
     name: 'País Vasco',
@@ -245,6 +263,7 @@ export const CCAA_TAXES = {
     newBuildTaxRate: 10.0,
     ajdRate: 0.0,
     notes: 'Régimen foral (referencia Bizkaia): 4% en vivienda de segunda mano (2,5% habitual bonificada) y primera transmisión de vivienda nueva sujeta a IVA exenta de AJD (0%).',
+    officialSource: { label: 'Hacienda Foral de Bizkaia — Norma Foral 1/2011 ITP y AJD', url: 'https://www.bizkaia.eus/documents/880307/15187815/ca_1_2011.pdf' },
   },
 };
 

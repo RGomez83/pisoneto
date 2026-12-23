@@ -3,6 +3,7 @@ export const SITE = {
   tagline: 'Calculadoras Inmobiliarias en España',
   url: 'https://pisoneto.com',
   email: 'hola@pisoneto.com',
+  dataUpdatedAt: '2026-12-23',
   templateFilename: 'PisoNeto-Analisis-Inversion-Inmobiliaria-ES.xlsx',
   templatePath: '/downloads/PisoNeto-Analisis-Inversion-Inmobiliaria-ES.xlsx',
   navLinks: [
@@ -31,6 +32,7 @@ export const SITE = {
       { href: '/gastos-compra-vivienda/', label: 'Ver las 19 autonomías →' },
     ],
     comparisons: [
+      { href: '/comparativas/itp-por-comunidad-autonoma/', label: 'Ranking ITP e Impuestos en 19 CCAA (2026)' },
       { href: '/comparativas/hipoteca-fija-vs-mixta-vs-variable/', label: 'Hipoteca Fija vs Mixta vs Variable' },
       { href: '/comparativas/alquiler-tradicional-vs-habitaciones/', label: 'Alquiler Tradicional vs Habitaciones' },
       { href: '/comparativas/mejores-herramientas-propietarios/', label: 'Herramientas para Propietarios' },
