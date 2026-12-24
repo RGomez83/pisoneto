@@ -88,6 +88,7 @@ function buildJsonLd(page) {
     graphs.push({
       '@context': 'https://schema.org',
       '@type': 'Dataset',
+      '@id': `${SITE.url}/comparativas/itp-por-comunidad-autonoma/#dataset`,
       name: 'Impuestos de compraventa de vivienda en España 2026 (ITP, IVA, IGIC, IPSI y AJD por Comunidad Autónoma)',
       description:
         'Base de datos fiscal 2026 con los tipos generales, escalas progresivas por tramos, umbrales sobre base completa, tipos reducidos orientativos y AJD de las 17 Comunidades Autónomas, Ceuta y Melilla.',
@@ -96,6 +97,7 @@ function buildJsonLd(page) {
       spatialCoverage: 'España',
       temporalCoverage: '2026',
       dateModified: SITE.dataUpdatedAt,
+      license: 'https://creativecommons.org/licenses/by/4.0/',
       isAccessibleForFree: true,
       creator: {
         '@type': 'Organization',

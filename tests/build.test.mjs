@@ -155,6 +155,7 @@ test('GEO artifacts (llms.txt, llms-full.txt, Dataset JSON-LD), 19 CCAA data tab
     'utf8'
   );
   assert.ok(rankingHtml.includes('"@type":"Dataset"'), 'Ranking page must emit Dataset JSON-LD');
+  assert.ok(rankingHtml.includes('"license":"https://creativecommons.org/licenses/by/4.0/"'), 'Dataset JSON-LD must include license');
   assert.ok(rankingHtml.includes(`"dateModified":"${SITE.dataUpdatedAt}"`), 'Missing dateModified in JSON-LD');
   assert.ok(rankingHtml.includes('id="ccaa-ranking-body"'));
   assert.ok(rankingHtml.includes('id="print-pdf-btn"'));
